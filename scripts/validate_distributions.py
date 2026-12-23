@@ -230,6 +230,10 @@ def build_and_validate(source_root: Path, output_root: Path) -> dict[str, object
     if len([path for path in artifacts if path.name.endswith(".tar.gz")]) != 1:
         raise RuntimeError("package build did not produce exactly one sdist")
 
+    # Keep ensurepip's bundled setuptools out of both installation targets.
+    # The build caller may itself be a pip-free environment.
+    installer = run_root / "venv-installer"
+    venv.EnvBuilder(with_pip=True, system_site_packages=False).create(installer)
     artifact_results = []
     smoke_script = source_root / "scripts" / "installed_distribution_smoke.py"
     for artifact in artifacts:
@@ -237,8 +241,6 @@ def build_and_validate(source_root: Path, output_root: Path) -> dict[str, object
         inspection = inspect_distribution(artifact)
         environment = run_root / f"venv-{kind}"
         venv.EnvBuilder(
-            # On Python 3.11 ensurepip can shadow the approved build backend
-            # with an older setuptools. Install via the caller's pip instead.
             with_pip=False, clear=False, system_site_packages=False
         ).create(environment)
         python = environment_python(environment)
@@ -251,7 +253,7 @@ def build_and_validate(source_root: Path, output_root: Path) -> dict[str, object
         )
         install = run_bounded(
             [
-                sys.executable,
+                str(environment_python(installer)),
                 "-m",
                 "pip",
                 "--python",
