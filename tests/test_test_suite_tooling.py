@@ -78,6 +78,17 @@ def test_skip_admission_separates_expected_and_unexpected():
     assert decisions["unexpected"] == [unexpected]
 
 
+def test_job_object_skips_are_platform_specific(monkeypatch):
+    reason = "Windows Job Object regression"
+    node = "tests.test_test_suite_tooling::test_bounded_timeout_kills_spawned_descendant"
+    for platform in ("nt", "posix"):
+        monkeypatch.setattr(suite, "os", SimpleNamespace(name=platform))
+        contracts = suite.allowed_skip_contracts([])
+        assert ((node, reason) in contracts) == (platform == "posix")
+        assert ("tests.test_other::test_timeout", reason) not in contracts
+        assert (node, "missing dependency") not in contracts
+
+
 def test_skip_admission_rejects_right_reason_on_wrong_node():
     case = {
         "node_id": "tests.test_unrelated::test_hidden_failure",

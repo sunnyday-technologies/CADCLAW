@@ -60,6 +60,20 @@ jobs:
           python scripts/run_software_tests.py
           --artifacts "${{ runner.temp }}/cadclaw-suite"
           --disposable-checkout --coverage
+      - name: Provide software OpenGL for VTK on the headless Windows runner
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'mesa.7z'
+          $url = 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.2/mesa3d-26.3.2-release-msvc.7z'
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne 'c84f03ab5732298821e9d72c9d459f5301a1f1a98ce9a195f0e5fabfc8056d08') {
+            throw 'Unexpected Mesa archive'
+          }
+          $pythonDir = Split-Path (Get-Command python.exe).Source
+          7z e $archive "-o$pythonDir" x64/opengl32.dll x64/libgallium_wgl.dll x64/dxil.dll -aos
+          if ($LASTEXITCODE) { throw 'Mesa extraction failed' }
+          'GALLIUM_DRIVER=llvmpipe' >> $env:GITHUB_ENV
       - name: Run complete suite with coverage (Windows)
         if: runner.os == 'Windows'
         run: >-

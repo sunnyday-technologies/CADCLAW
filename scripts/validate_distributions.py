@@ -237,7 +237,9 @@ def build_and_validate(source_root: Path, output_root: Path) -> dict[str, object
         inspection = inspect_distribution(artifact)
         environment = run_root / f"venv-{kind}"
         venv.EnvBuilder(
-            with_pip=True, clear=False, system_site_packages=False
+            # On Python 3.11 ensurepip can shadow the approved build backend
+            # with an older setuptools. Install via the caller's pip instead.
+            with_pip=False, clear=False, system_site_packages=False
         ).create(environment)
         python = environment_python(environment)
         dependency_path_file = environment_site_packages(environment) / (
@@ -249,9 +251,11 @@ def build_and_validate(source_root: Path, output_root: Path) -> dict[str, object
         )
         install = run_bounded(
             [
-                str(python),
+                sys.executable,
                 "-m",
                 "pip",
+                "--python",
+                str(python),
                 "install",
                 "--disable-pip-version-check",
                 "--no-deps",

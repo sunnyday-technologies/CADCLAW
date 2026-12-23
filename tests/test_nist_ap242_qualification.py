@@ -88,6 +88,9 @@ def sha256_bytes(value: bytes) -> str:
 
 
 def parse_utc(value: str) -> datetime:
+    # PowerShell emits seven fractional digits. Python 3.10 accepts only
+    # three or six. Match the microsecond precision of newer interpreters.
+    value = re.sub(r"(\.\d{6})\d(?=Z$)", r"\g<1>", value)
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None or parsed.utcoffset() != timezone.utc.utcoffset(parsed):
         raise AssertionError(f"timestamp is not UTC: {value!r}")

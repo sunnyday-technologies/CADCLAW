@@ -36,6 +36,7 @@ ALLOWED_PARENT_ENVIRONMENT_NAMES = frozenset(
         "COMSPEC",
         "DISPLAY",
         "DYLD_LIBRARY_PATH",
+        "GALLIUM_DRIVER",
         "GITHUB_ACTIONS",
         "LANG",
         "LC_ALL",
@@ -369,6 +370,8 @@ def run_bounded(
             {
                 "schema": "cadclaw.child_output_metadata.v1",
                 "content_policy": f"{retained_output_mode}-only",
+                "exit_code": process.returncode,
+                "timed_out": timed_out,
                 "output_bytes": len(output_bytes),
                 "output_sha256": hashlib.sha256(output_bytes).hexdigest(),
             },
@@ -560,6 +563,11 @@ def classify_skips(
 
 def allowed_skip_contracts(skip_sets: list[str]) -> set[tuple[str, str]]:
     contracts = {(node, MARB_SKIP_REASON) for node in MARB_SKIP_NODES}
+    if os.name != "nt":
+        contracts.update((node, "Windows Job Object regression") for node in (
+            "tests.test_harness.TestMCPServer::test_nonresponsive_server_kills_spawned_descendant",
+            "tests.test_test_suite_tooling::test_bounded_timeout_kills_spawned_descendant",
+        ))
     for name in skip_sets:
         contracts.update(SKIP_SETS[name])
     return contracts
