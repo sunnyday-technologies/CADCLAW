@@ -7,7 +7,9 @@ Run: python tests/generate_v09_sandbox.py
 
 Output:
   tests/fixtures/v09_sandbox/v09_assembly.step
-  tests/fixtures/v09_sandbox/cadclaw.yaml
+
+The tracked ``cadclaw.yaml`` is an immutable expected-results control.  This
+generator verifies its semantic text but never rewrites its bytes.
 
 The assembly is intentionally small (~14 parts) but contains:
 
@@ -28,7 +30,6 @@ The assembly is intentionally small (~14 parts) but contains:
 Tests in `tests/test_v09_sandbox.py` consume these fixtures and assert
 the gates produce the seeded findings.
 """
-import os
 from pathlib import Path
 
 import cadquery as cq
@@ -179,6 +180,18 @@ floating_check:
 """
 
 
+def verify_starter_yaml(path: Path) -> None:
+    """Require the tracked rules control to match without rewriting it."""
+    if not path.is_file():
+        raise RuntimeError(f"tracked v0.9 rules control is missing: {path}")
+    actual = path.read_text(encoding="utf-8")
+    if actual != write_starter_yaml():
+        raise RuntimeError(
+            "tracked v0.9 rules control differs from the generator contract; "
+            "review it explicitly instead of regenerating it"
+        )
+
+
 def main() -> int:
     assy = build_v09_assembly()
     step_path = OUT / "v09_assembly.step"
@@ -186,8 +199,8 @@ def main() -> int:
     print(f"  wrote {step_path}")
 
     yaml_path = OUT / "cadclaw.yaml"
-    yaml_path.write_text(write_starter_yaml(), encoding="utf-8")
-    print(f"  wrote {yaml_path}")
+    verify_starter_yaml(yaml_path)
+    print(f"  verified unchanged {yaml_path}")
 
     print()
     print("Sandbox assembly seeded with these issues for the v0.9 gates:")

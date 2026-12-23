@@ -1,0 +1,170 @@
+{
+  "schema_version": "cadclaw.cycle_trace.v1",
+  "method": "synthetic",
+  "version": "v1",
+  "pairs": {
+    "left": [
+      "pad1",
+      "object"
+    ],
+    "right": [
+      "pad2",
+      "object"
+    ],
+    "link": [
+      "link",
+      "object"
+    ]
+  },
+  "frames": [
+    {
+      "ms": 0,
+      "command": 0,
+      "readings": {
+        "left": {
+          "gap_mm": 10.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "right": {
+          "gap_mm": 10.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "link": {
+          "gap_mm": 10,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        }
+      }
+    },
+    {
+      "ms": 100,
+      "command": 0.4,
+      "readings": {
+        "left": {
+          "gap_mm": 5.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "right": {
+          "gap_mm": 5.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "link": {
+          "gap_mm": 10,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        }
+      }
+    },
+    {
+      "ms": 200,
+      "command": 0.8,
+      "readings": {
+        "left": {
+          "gap_mm": 0.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "right": {
+          "gap_mm": 0.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "link": {
+          "gap_mm": 10,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        }
+      }
+    },
+    {
+      "ms": 300,
+      "command": 0.8,
+      "readings": {
+        "left": {
+          "gap_mm": 0.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "right": {
+          "gap_mm": 0.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "link": {
+          "gap_mm": 10,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        }
+      }
+    },
+    {
+      "ms": 400,
+      "command": 0.8,
+      "readings": {
+        "left": {
+          "gap_mm": 0.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "right": {
+          "gap_mm": 0.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "link": {
+          "gap_mm": 10,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        }
+      }
+    },
+    {
+      "ms": 500,
+      "command": 0.4,
+      "readings": {
+        "left": {
+          "gap_mm": 5.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "right": {
+          "gap_mm": 5.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "link": {
+          "gap_mm": 10,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        }
+      }
+    },
+    {
+      "ms": 600,
+      "command": 0,
+      "readings": {
+        "left": {
+          "gap_mm": 10.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "right": {
+          "gap_mm": 10.0,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        },
+        "link": {
+          "gap_mm": 10,
+          "common_mm3": 0,
+          "gap_error_mm": 0.001
+        }
+      }
+    }
+  ],
+  "revision": "r1",
+  "configuration_sha256": "85549366095d6d077da117bba951b0aaf54ed5b9fabe587bf0b7e834739fc842"
+}

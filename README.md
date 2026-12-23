@@ -150,6 +150,13 @@ print(report)
 
 ### CLI workflow
 
+To check the example assembly, run
+`python -m cadclaw_cli qa examples/relative_placement/system.qa.json --out run-01`.
+The [QA guide](examples/relative_placement/QA.md) covers CI, regression scope,
+reviewed evidence and the limits of the synthetic analysis example.
+To try a sampled grasp, hold and release, run
+`python -m cadclaw_cli qa --cycle examples/relative_placement/cycle.json --out cycle-01`.
+
 Configure once in `cadclaw.yaml` — labels, expected inventory, regions, BOM
 rules, claim-audit terms, publish-audit globs — then drive everything from
 the `cadclaw` console script. This example uses the GitHub v0.11.0 checkout,
@@ -406,11 +413,36 @@ python -m venv .venv
 .\.venv\Scripts\python -m pip install --upgrade pip
 .\.venv\Scripts\python -m pip install -e .
 
-# Generate test fixture STEP assemblies (L1-L3, good + bad variants)
-.\.venv\Scripts\python tests/generate_fixtures.py
+# From a clean disposable checkout, prepare synthetic software-control
+# fixtures and run every tracked pytest/unittest test through one entry point.
+# Evidence is kept outside every Git checkout (collection, JUnit, logs and
+# coverage), so temporary repository-classification tests stay isolated.
+.\.venv\Scripts\python scripts/run_software_tests.py `
+  --artifacts ..\cadclaw-test-artifacts `
+  --disposable-checkout --coverage
+```
 
-# Run the full test suite
-.\.venv\Scripts\python -m unittest discover tests
+The L1-L3 and v0.9 generated STEP files are software controls, not authored
+production geometry or physical-validation evidence. The driver verifies that
+fixture preparation does not change tracked fixture bytes, admits only exact
+test-node and reason pairs for the intentional separate-MARB skips by default,
+and fails on missing native/runtime coverage or any other unexpected skip. The
+child process environment uses an explicit non-credential allowlist, owned
+temporary/configuration roots, metadata-only child logs, and JUnit status
+evidence stripped of child-controlled text. CI runs the full optional-runtime suite on
+Windows and Linux with Python 3.11, plus base-package compatibility lanes on
+Python 3.10 and 3.12. Those lanes become evidence only when their retained runs
+pass; workflow configuration alone is not a platform qualification.
+
+Wheel and sdist integrity are checked from an exact-commit archive. Each
+artifact is installed into a temporary environment and exercised outside the
+source checkout. Every loaded CADCLAW first-party module and both declared
+launchers must belong to the selected distribution manifest; CLI help is
+executed through the installed launcher without starting the MCP server:
+
+```powershell
+.\.venv\Scripts\python scripts/validate_distributions.py `
+  --source-root . --output-root ..\cadclaw-package-artifacts
 ```
 
 Most geometry fixtures are generated from CadQuery. Two attributed NIST AP242

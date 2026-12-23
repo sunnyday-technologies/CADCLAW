@@ -10,9 +10,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 import math
 import json
+import queue
+import signal
 import shutil
 import subprocess
 import tempfile
+import threading
+import time
 import unittest
 from cadclaw.inventory import (
     InventoryCheck, Region, RegionResult, load_and_dedup, sig,
@@ -1135,20 +1139,105 @@ class _MCPSession:
     coupling on Windows where text-mode line buffering is unreliable.
     """
 
-    def __init__(self):
+    def __init__(self, command=None, response_timeout=60.0):
         import sys as _sys
         repo = os.path.join(os.path.dirname(__file__), '..')
         env = os.environ.copy()
         env["PYTHONIOENCODING"] = "utf-8"
-        self.proc = subprocess.Popen(
-            [_sys.executable, "-m", "cadclaw_mcp.server"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            cwd=repo, text=True, env=env, bufsize=0,
-        )
+        popen_args = {}
+        self._windows_job = None
+        if os.name == "nt":
+            from scripts.windows_job import CREATE_SUSPENDED, WindowsKillOnCloseJob
+
+            self._windows_job = WindowsKillOnCloseJob()
+            popen_args["creationflags"] = (
+                subprocess.CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED
+            )
+        else:
+            popen_args["start_new_session"] = True
+        try:
+            self.proc = subprocess.Popen(
+                command or [_sys.executable, "-m", "cadclaw_mcp.server"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                cwd=repo, text=True, env=env, bufsize=0, **popen_args,
+            )
+            if self._windows_job is not None:
+                self._windows_job.assign(self.proc)
+                self._windows_job.resume(self.proc)
+        except BaseException:
+            try:
+                if hasattr(self, "proc") and self.proc.poll() is None:
+                    self.proc.kill()
+                    self.proc.wait(timeout=2)
+            finally:
+                if self._windows_job is not None:
+                    self._windows_job.close()
+            raise
+        self.response_timeout = response_timeout
         self._req_id = 0
-        init_resp = self._rpc("initialize", {})
-        assert init_resp["result"]["serverInfo"]["name"] == "CADCLAW"
+        try:
+            init_resp = self._rpc("initialize", {})
+            assert init_resp["result"]["serverInfo"]["name"] == "CADCLAW"
+        except BaseException:
+            self._terminate_tree()
+            raise
+
+    def _readline_bounded(self):
+        result = queue.Queue(maxsize=1)
+
+        def read_line():
+            try:
+                result.put((True, self.proc.stdout.readline()))
+            except BaseException as exc:
+                result.put((False, exc))
+
+        threading.Thread(target=read_line, daemon=True).start()
+        try:
+            succeeded, value = result.get(timeout=self.response_timeout)
+        except queue.Empty as exc:
+            self._terminate_tree()
+            raise TimeoutError(
+                f"MCP response exceeded {self.response_timeout:.3f}s deadline"
+            ) from exc
+        if not succeeded:
+            raise value
+        return value
+
+    def _terminate_tree(self):
+        if os.name == "nt":
+            cleanup_error = None
+            try:
+                if self._windows_job is not None:
+                    self._windows_job.terminate()
+            except OSError as exc:
+                cleanup_error = exc
+            finally:
+                try:
+                    if self._windows_job is not None:
+                        self._windows_job.close()
+                except OSError as exc:
+                    if cleanup_error is None:
+                        cleanup_error = exc
+                self._windows_job = None
+            if cleanup_error is not None and self.proc.poll() is None:
+                self.proc.kill()
+        else:
+            if self.proc.poll() is None:
+                try:
+                    os.killpg(os.getpgid(self.proc.pid), signal.SIGKILL)
+                except (OSError, ProcessLookupError):
+                    self.proc.kill()
+        try:
+            self.proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            try:
+                self.proc.wait(timeout=2)
+            except subprocess.TimeoutExpired as exc:
+                raise RuntimeError("MCP process tree cleanup did not complete") from exc
+        if os.name == "nt" and cleanup_error is not None:
+            raise RuntimeError("MCP Windows process tree cleanup was not confirmed") from cleanup_error
 
     def _rpc(self, method, params):
         self._req_id += 1
@@ -1156,7 +1245,7 @@ class _MCPSession:
                "method": method, "params": params}
         self.proc.stdin.write(json.dumps(req) + "\n")
         self.proc.stdin.flush()
-        line = self.proc.stdout.readline()
+        line = self._readline_bounded()
         if not line:
             raise RuntimeError("MCP server closed stdout unexpectedly")
         return json.loads(line)
@@ -1174,10 +1263,15 @@ class _MCPSession:
 
     def close(self):
         try:
-            self.proc.stdin.close()
+            if self.proc.stdin:
+                self.proc.stdin.close()
             self.proc.wait(timeout=5)
-        except Exception:
-            self.proc.kill()
+        except (BrokenPipeError, OSError, subprocess.TimeoutExpired):
+            self._terminate_tree()
+        else:
+            if self._windows_job is not None:
+                self._windows_job.close()
+                self._windows_job = None
 
     def __enter__(self):
         return self
@@ -1208,6 +1302,41 @@ class TestMCPServer(unittest.TestCase):
             "assemble_render_sequence",
         }
         self.assertEqual(names, expected)
+
+    def test_nonresponsive_server_is_killed_at_response_deadline(self):
+        started = time.monotonic()
+        with self.assertRaisesRegex(TimeoutError, "MCP response exceeded"):
+            _MCPSession(
+                command=[sys.executable, "-c", "import time; time.sleep(60)"],
+                response_timeout=0.25,
+            )
+        self.assertLess(time.monotonic() - started, 5.0)
+
+    @unittest.skipUnless(os.name == "nt", "Windows Job Object regression")
+    def test_nonresponsive_server_kills_spawned_descendant(self):
+        from scripts.windows_job import windows_process_is_active
+
+        parent_code = (
+            "import pathlib,subprocess,sys,time;"
+            "child=subprocess.Popen([sys.executable,'-S','-c',"
+            "'import time; time.sleep(60)']);"
+            "pathlib.Path(sys.argv[1]).write_text(str(child.pid),encoding='ascii');"
+            "time.sleep(60)"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            child_pid_path = os.path.join(tmp, "child.pid")
+            with self.assertRaisesRegex(TimeoutError, "MCP response exceeded"):
+                _MCPSession(
+                    command=[sys.executable, "-S", "-c", parent_code, child_pid_path],
+                    response_timeout=2.0,
+                )
+            self.assertTrue(os.path.isfile(child_pid_path))
+            with open(child_pid_path, encoding="ascii") as child_pid_file:
+                child_pid = int(child_pid_file.read())
+            deadline = time.monotonic() + 2.0
+            while windows_process_is_active(child_pid) and time.monotonic() < deadline:
+                time.sleep(0.05)
+            self.assertFalse(windows_process_is_active(child_pid))
 
     def test_every_tool_schema_has_a_handler(self):
         """A schema without a handler is an advertised tool that 404s."""

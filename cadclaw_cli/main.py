@@ -669,6 +669,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_format_args(p_bom)
     p_bom.set_defaults(func=_cmd_bom_audit)
 
+    from cadclaw.qa import register
+    register(sub)
+
     p_assemble = sub.add_parser(
         "assemble",
         help="Assembly-harness tools for spec validation and CadQuery builds.",

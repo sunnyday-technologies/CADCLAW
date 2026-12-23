@@ -1,0 +1,29 @@
+{
+  "schema_version": "cadclaw.case_result.v1",
+  "case_id": "temperature",
+  "handoff_sha256": "d8929c8919d126a56559a1345bc95670965d6bcfd919b1a4a6b182cca473cda9",
+  "method": {
+    "name": "fixture-adapter",
+    "version": "1"
+  },
+  "kind": "synthetic",
+  "outputs": {
+    "temperature": {
+      "value": 302,
+      "unit": "K",
+      "provenance": "synthetic interchange control"
+    }
+  },
+  "evidence": [
+    "fixture control only, no solver"
+  ],
+  "model_reviewer": "fixture role",
+  "solution_reviewer": "fixture role",
+  "applicability_reviewer": "fixture role",
+  "reference": "schema test only",
+  "verification": "fixture_only",
+  "engineering_review": "fixture_only",
+  "applicability": "fixture_only",
+  "executed_by": "synthetic adapter",
+  "timestamp": "2026-12-21T00:00:00Z"
+}

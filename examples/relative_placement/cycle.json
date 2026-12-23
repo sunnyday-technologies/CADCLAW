@@ -1,0 +1,43 @@
+{
+  "schema_version": "cadclaw.cycle.v1",
+  "revision": "r1",
+  "configuration_sha256": "85549366095d6d077da117bba951b0aaf54ed5b9fabe587bf0b7e834739fc842",
+  "object_id": "object",
+  "pairs": {
+    "left": {
+      "parts": [
+        "pad1",
+        "object"
+      ],
+      "role": "contact"
+    },
+    "right": {
+      "parts": [
+        "pad2",
+        "object"
+      ],
+      "role": "contact"
+    },
+    "link": {
+      "parts": [
+        "link",
+        "object"
+      ],
+      "role": "keep_clear"
+    }
+  },
+  "primary": {
+    "path": "cycle.trace.json",
+    "sha256": "3d21116f4fb1bdb3c5ce76d1bc05ccfb5d0dcad08281e0953862440eafe2c566"
+  },
+  "step_ms": 100,
+  "close_ms": 200,
+  "hold_ms": 200,
+  "release_ms": 200,
+  "stop": 0.8,
+  "open_mm": 5,
+  "contact_mm": 0.01,
+  "clear_mm": 1,
+  "max_common_mm3": 1e-06,
+  "agreement_mm": 0.02
+}

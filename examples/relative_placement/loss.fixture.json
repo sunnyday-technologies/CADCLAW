@@ -1,0 +1,29 @@
+{
+  "schema_version": "cadclaw.case_result.v1",
+  "case_id": "loss",
+  "handoff_sha256": "2c7164b8de539a7dd75eb231e6e1dcac7b236288e0d1c44a856d4cc00833edce",
+  "method": {
+    "name": "fixture-adapter",
+    "version": "1"
+  },
+  "kind": "synthetic",
+  "outputs": {
+    "loss": {
+      "value": 5,
+      "unit": "W",
+      "provenance": "synthetic interchange control"
+    }
+  },
+  "evidence": [
+    "fixture control only, no solver"
+  ],
+  "model_reviewer": "fixture role",
+  "solution_reviewer": "fixture role",
+  "applicability_reviewer": "fixture role",
+  "reference": "schema test only",
+  "verification": "fixture_only",
+  "engineering_review": "fixture_only",
+  "applicability": "fixture_only",
+  "executed_by": "synthetic adapter",
+  "timestamp": "2026-12-21T00:00:00Z"
+}

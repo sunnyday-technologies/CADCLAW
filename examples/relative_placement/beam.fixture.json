@@ -1,0 +1,29 @@
+{
+  "schema_version": "cadclaw.case_result.v1",
+  "case_id": "beam",
+  "handoff_sha256": "5409acc97087d3544b1d6ca880445c2e75c4760d3ec2b8700c8ddc0751f0fa55",
+  "method": {
+    "name": "fixture-adapter",
+    "version": "1"
+  },
+  "kind": "synthetic",
+  "outputs": {
+    "deflection": {
+      "value": 0.1,
+      "unit": "mm",
+      "provenance": "synthetic interchange control"
+    }
+  },
+  "evidence": [
+    "fixture control only, no solver"
+  ],
+  "model_reviewer": "fixture role",
+  "solution_reviewer": "fixture role",
+  "applicability_reviewer": "fixture role",
+  "reference": "schema test only",
+  "verification": "fixture_only",
+  "engineering_review": "fixture_only",
+  "applicability": "fixture_only",
+  "executed_by": "synthetic adapter",
+  "timestamp": "2026-12-21T00:00:00Z"
+}

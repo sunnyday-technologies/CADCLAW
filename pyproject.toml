@@ -42,6 +42,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+usd = ["usd-core==26.8"]  # optional project composition
 # Structural frame FEA gate (cadclaw.fea). PyniteFEA core only — the gate does not
 # use the VTK-based visualization path.
 fea = ["PyniteFEA>=2.4,<3"]  # tested with PyniteFEA 2.4.1 (import name: Pynite)

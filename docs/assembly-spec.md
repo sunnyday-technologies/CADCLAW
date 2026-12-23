@@ -244,6 +244,60 @@ assistant driving CADCLAW over MCP, the render-producing tools return the PNGs
 as inline images, so the model can *see* what it built rather than trusting a
 report. See [the MCP server](../README.md#mcp-server).
 
+## Opt-in selected solid-pair diagnostics
+
+`assemble check-round` and the MCP `assemble_check_round` tool can measure explicitly
+selected instance pairs using the authoritative OCP solid-pair query. Enable the
+check in `run_checks`; a configuration section alone does not enable it:
+
+```yaml
+validation:
+  run_checks: [solid_pair_queries]
+  solid_pair_queries:
+    pairs: [[rail_a, plate_a]]
+    linear_tolerance_mm: 0.000001
+    volume_tolerance_mm3: 0.000000001
+    pair_timeout_seconds: 30
+    total_timeout_seconds: 60
+```
+
+Pairs must name two distinct existing instance IDs. At most 32 pairs are accepted.
+The shown tolerances and deadlines are defaults. Tolerances must be finite and
+positive; the pair deadline must be greater than zero and at most 120 seconds,
+and the total deadline greater than zero and at most 300 seconds. Invalid
+configuration does not launch pair-query workers. Dry runs and failed builds also
+skip workers. Existing interference checks retain their own policies and are not
+replaced or implicitly enabled by this diagnostic.
+
+Each pair runs in an isolated child, including source import and placement.
+Request and result JSON are limited to 1 MiB; each source or dependency file is
+limited to 256 MiB. After placement each operand must be exactly one Solid;
+Compound and multiple-object inputs are rejected, and no healing is performed.
+These input limits are not memory limits. The caller binds source hashes, resolved transforms and spec/manifest/connector
+snapshots to the actual build. Changed dependencies invalidate acceptance while
+retaining any returned pair evidence. Results appear in
+`meta.validation.solid_pair_queries`; each returned `query` retains the primitive
+measurement, backend version, numerical tolerances and limitations. Aggregate
+`execution_complete` means every requested native query completed execution;
+`coverage_complete` and `checked` additionally require every relation to be resolved
+and worker cleanup confirmed. If `result_identity_valid` is false, retained measurements
+and operation counts (including `qualified`) are disqualified evidence, not accepted
+results. None of these fields is a whole-assembly clearance or physical-validation claim. Intersections produce a
+warning diagnostic; incomplete and unresolved work remains explicit in findings
+and the confidence budget. Within-tolerance contact does not assert exact tangency.
+
+The Python `run_assembly_check_round(..., solid_pair_cancel_requested=callback)`
+argument allows cancellation of the pair phase; the callback must be nonblocking.
+Deadlines and cancellation cover that phase only: the preceding build/export,
+other checks and rendering remain outside its worker deadline. Process termination
+and reaping have a wait grace of up to 1.2 seconds beyond the worker deadline; failed
+cleanup is reported explicitly. Temporary-file cleanup and OS scheduling can add
+overhead, so this is not a hard end-to-end wall-clock guarantee. The worker does not
+impose a memory bound. The
+synchronous MCP transport does not support responsive client cancellation of an
+in-progress call; its configured pair deadlines still apply. No NVIDIA backend,
+GPU acceleration, motion analysis or automatic all-pairs campaign is enabled.
+
 ## The iteration loop
 
 ```bash

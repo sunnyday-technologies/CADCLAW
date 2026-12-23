@@ -4353,6 +4353,121 @@ def run_assembly_build(
     return report
 
 
+
+def _solid_pair_not_run(config, reason: str) -> dict:
+    pairs = config.get("pairs", []) if isinstance(config, dict) else []
+    requested = len(pairs) if isinstance(pairs, list) else 0
+    return {
+        "schema": "cadclaw.selected_solid_pair_queries.v1",
+        "checked": False, "execution_complete": False, "coverage_complete": False, "error_code": reason,
+        "counts": {"requested": requested, "returned": 0, "qualified": 0,
+                   "unresolved": 0, "failed": 0, "timed_out": 0,
+                   "cancelled": 0, "not_attempted": requested},
+        "pair_results": [], "pair_results_omitted": requested,
+        "settings": {}, "limits": {},
+    }
+
+
+def _capture_solid_pair_context(spec_file: Path, spec: AssemblySpec, connector_override) -> dict:
+    paths = {spec_file.resolve()}
+    paths.update(_resolve_config_path(value, spec_file.resolve().parent).resolve()
+                 for value in spec.manifests)
+    # Relative placement can use the spec connector even when build metadata has an override.
+    for value in (spec.connector_metadata, connector_override):
+        if value:
+            paths.add(_resolve_config_path(str(value), spec_file.resolve().parent).resolve())
+    snapshots = {str(path): SourceGeometryContext._digest(path) for path in sorted(paths)}
+    # Bind the parsed settings to the same dependency snapshot used for the build.
+    if _resolved_spec(spec_file).model_dump() != spec.model_dump():
+        raise RuntimeError("assembly context changed before build")
+    context = {"assembly_id": spec.meta.assembly_id, "active_variant": spec.active_variant,
+               "spec_path": str(spec_file.resolve()),
+               "spec_sha256": snapshots[str(spec_file.resolve())], "input_sha256": snapshots}
+    _validate_solid_pair_context(context)
+    return context
+
+
+def _validate_solid_pair_context(context: dict) -> None:
+    for value, digest in context["input_sha256"].items():
+        if SourceGeometryContext._digest(Path(value)) != digest:
+            raise RuntimeError("assembly context snapshot changed")
+
+
+def _run_selected_solid_pair_validation(
+    spec: AssemblySpec, build_report: Report, source_geometry: SourceGeometryContext | None,
+    context: dict | None, context_error: str | None, dry_run: bool,
+    cancel_requested: Callable[[], bool] | None,
+) -> dict:
+    config = spec.validation.get("solid_pair_queries", {})
+    if dry_run:
+        return _solid_pair_not_run(config, "dry_run")
+    if build_report.overall == Severity.FAIL:
+        return _solid_pair_not_run(config, "build_failed")
+    if context_error or context is None:
+        return _solid_pair_not_run(config, context_error or "caller_context_unavailable")
+    try:
+        _validate_solid_pair_context(context)
+        if source_geometry is None:
+            raise RuntimeError("source snapshot unavailable")
+        source_geometry.validate()
+        if (build_report.meta.get("assembly_id") != context["assembly_id"]
+                or build_report.meta.get("active_variant") != context["active_variant"]):
+            raise RuntimeError("build identity differs from frozen context")
+        # These are the instances actually exported by run_assembly_build, not a new plan.
+        instances = deepcopy(build_report.meta["resolved_instances"])
+        for instance in instances:
+            instance["resolved_path"] = str(Path(instance["resolved_path"]).resolve())
+        plan = {"instances": instances}
+    except Exception:
+        return _solid_pair_not_run(config, "caller_context_changed")
+    try:
+        from .geometry_query_jobs import run_selected_solid_pairs
+        meta = run_selected_solid_pairs(
+            plan, config, source_snapshots=dict(source_geometry.snapshots),
+            context=deepcopy(context), cancel_requested=cancel_requested,
+        )
+    except Exception:
+        meta = _solid_pair_not_run(config, "supervisor_failed")
+        # A failed supervisor cannot establish which requests reached native execution.
+        meta["counts"].update(failed=meta["counts"]["requested"], not_attempted=0)
+        meta["attempts_unknown"] = True
+        return meta
+    try:
+        _validate_solid_pair_context(context)
+        source_geometry.validate()
+    except Exception:
+        # Retain already consumed pair outcomes, but never accept drifting identities.
+        meta.update(checked=False, coverage_complete=False, error_code="caller_context_changed",
+                    result_identity_valid=False)
+    return meta
+
+
+def _solid_pair_query_findings(meta: dict) -> List[Finding]:
+    findings = []
+    counts = meta.get("counts", {})
+    reason = meta.get("error_code")
+    if not meta.get("checked"):
+        incomplete = (reason not in (None, "dry_run", "build_failed")
+                      or any(counts.get(key, 0) for key in ("failed", "timed_out", "cancelled", "not_attempted")))
+        findings.append(Finding(
+            id="solid_pair_queries.incomplete" if incomplete else "solid_pair_queries.unresolved",
+            category="geometry", severity=Severity.WARN if reason in ("dry_run", "build_failed") or not incomplete else Severity.FAIL,
+            message="Selected solid-pair diagnostics are incomplete or unresolved; no clearance pass is established",
+            evidence={"reason": reason, "counts": counts},
+        ))
+    overlaps = [{"pair": row.get("pair"), "request_sha256": row.get("request_sha256"),
+                 "intersection_volume_mm3": row["query"]["intersection_volume_mm3"]}
+                for row in meta.get("pair_results", [])
+                if isinstance(row.get("query"), dict) and row["query"].get("relation") == "intersecting"]
+    if overlaps:
+        findings.append(Finding(
+            id="solid_pair_queries.intersecting", category="geometry", severity=Severity.WARN,
+            message="Selected authored solid pairs intersect; review the measured diagnostic evidence",
+            evidence={"pairs": overlaps},
+        ))
+    return findings
+
+
 def run_assembly_check_round(
     spec_path: str | Path,
     connector_metadata_path: str | Path | None = None,
@@ -4362,10 +4477,18 @@ def run_assembly_check_round(
     write_report: bool = False,
     opacity_by_instance: Dict[str, float] | None = None,
     opacity_by_component: Dict[str, float] | None = None,
+    solid_pair_cancel_requested: Callable[[], bool] | None = None,
 ) -> Report:
     start = time.time()
     spec_file = Path(spec_path)
     spec = _resolved_spec(spec_file)
+    requested_checks = _requested_validation_checks(spec)
+    pair_context, pair_context_error = None, None
+    if "solid_pair_queries" in requested_checks and not dry_run:
+        try:
+            pair_context = _capture_solid_pair_context(spec_file, spec, connector_metadata_path)
+        except Exception:
+            pair_context_error = "caller_context_unavailable"
     source_geometry = SourceGeometryContext() if not dry_run else None
     build_report = run_assembly_build(
         spec_file,
@@ -4377,8 +4500,14 @@ def run_assembly_check_round(
     findings = list(build_report.findings)
     inventory_findings, role_inventory = _validate_expected_inventory(spec)
     findings.extend(inventory_findings)
-    requested_checks = _requested_validation_checks(spec)
     validation_meta: Dict[str, object] = {}
+    if "solid_pair_queries" in requested_checks:
+        pair_meta = _run_selected_solid_pair_validation(
+            spec, build_report, source_geometry, pair_context, pair_context_error,
+            dry_run, solid_pair_cancel_requested,
+        )
+        validation_meta["solid_pair_queries"] = pair_meta
+        findings.extend(_solid_pair_query_findings(pair_meta))
     geometry_plan: Optional[AssemblyBuildPlan] = None
     shape_cache = GeometryShapeCache(source_geometry=source_geometry) if source_geometry is not None else None
 
@@ -4640,10 +4769,22 @@ def run_assembly_check_round(
         label = f"bbox alignment ({reason})"
         if label not in confidence.not_checked:
             confidence.not_checked.append(label)
+    if "solid_pair_queries" in requested_checks:
+        pair_meta = validation_meta["solid_pair_queries"]
+        if pair_meta.get("checked"):
+            confidence.checked.append("selected solid-pair static geometry queries")
+        else:
+            confidence.not_checked.append("selected solid-pair queries (incomplete or unresolved)")
+        confidence.not_checked.extend([
+            "whole-assembly clearance from selected solid pairs",
+            "motion and physical validation from selected solid pairs",
+        ])
+        confidence.assumptions.append("solid-pair query operands use the resolved shared assembly millimetre frame")
     for check_name in sorted(
         requested_checks - {
             "inventory",
             "interference",
+            "solid_pair_queries",
             "vslot_stackup",
             "frame_adjacency",
             "hole_alignment",

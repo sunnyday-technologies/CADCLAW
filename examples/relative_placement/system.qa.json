@@ -1,0 +1,204 @@
+{
+  "schema_version": "cadclaw.qa.v1",
+  "lineage": "relative_placement_gantry",
+  "revision": "r1",
+  "units": "mm",
+  "spec": {
+    "path": "gantry.yaml",
+    "sha256": "e11727a8a462bb5d8a292312f98a134078ff26848c64713e5a31d00be64c1ed2"
+  },
+  "connectors": {
+    "path": "connectors.yaml",
+    "sha256": "35072e2eef6f61bd9bca98e22c5f2341ea2d0a87dd10abaedd0f61eea91c66c2"
+  },
+  "sources": {
+    "parts/rail_x.step": "4af47e3e191776f83402bdb02d250e3edb2e11e26bbddea6a971803312ef5117",
+    "parts/plate.step": "0318632ddd9fb62a2539837f968088a53166b454bd86b6aed38a0f43f2923aa8",
+    "parts/rail_y.step": "102dc8c91c4eefdd169a6f3d63c2dd34a54c4d5ae0094e6576fb5d4821e457b4"
+  },
+  "inventory": {
+    "plate": [
+      10,
+      120,
+      120
+    ],
+    "rail_x": [
+      40,
+      40,
+      600
+    ],
+    "rail_y": [
+      40,
+      40,
+      400
+    ]
+  },
+  "checks": {
+    "length": {
+      "kind": "span",
+      "parts": [
+        "rail_x"
+      ],
+      "axis": "x",
+      "unit": "mm",
+      "target": 600,
+      "absolute": 0.01,
+      "relative": 0
+    },
+    "seat": {
+      "kind": "gap",
+      "parts": [
+        "rail_x",
+        "plate"
+      ],
+      "axis": null,
+      "unit": "mm",
+      "target": 0,
+      "absolute": 0.01,
+      "relative": 0
+    },
+    "running": {
+      "kind": "gap",
+      "parts": [
+        "plate",
+        "rail_y"
+      ],
+      "axis": null,
+      "unit": "mm",
+      "target": 2,
+      "absolute": 0.01,
+      "relative": 0
+    },
+    "square": {
+      "kind": "rotation",
+      "parts": [
+        "plate"
+      ],
+      "axis": "z",
+      "unit": "deg",
+      "target": 0,
+      "absolute": 0.001,
+      "relative": 0
+    },
+    "location": {
+      "kind": "position",
+      "parts": [
+        "rail_y"
+      ],
+      "axis": "x",
+      "unit": "mm",
+      "target": 612,
+      "absolute": 0.01,
+      "relative": 0
+    },
+    "seat_volume": {
+      "kind": "overlap",
+      "parts": [
+        "rail_x",
+        "plate"
+      ],
+      "axis": null,
+      "unit": "mm3",
+      "target": 0,
+      "absolute": 1e-06,
+      "relative": 0
+    },
+    "running_volume": {
+      "kind": "overlap",
+      "parts": [
+        "plate",
+        "rail_y"
+      ],
+      "axis": null,
+      "unit": "mm3",
+      "target": 0,
+      "absolute": 1e-06,
+      "relative": 0
+    },
+    "rail_volume": {
+      "kind": "overlap",
+      "parts": [
+        "rail_x",
+        "rail_y"
+      ],
+      "axis": null,
+      "unit": "mm3",
+      "target": 0,
+      "absolute": 1e-06,
+      "relative": 0
+    },
+    "access": {
+      "kind": "manual",
+      "parts": [
+        "plate"
+      ],
+      "required": false,
+      "reason": "Physical service trial pending"
+    }
+  },
+  "baseline": {
+    "revision": "r1",
+    "approval": "Example only. Frozen relative placement control per examples/relative_placement/README.md",
+    "parts": {
+      "rail_x": {
+        "role": "rail",
+        "source": {
+          "path": "parts/rail_x.step",
+          "sha256": "4af47e3e191776f83402bdb02d250e3edb2e11e26bbddea6a971803312ef5117"
+        },
+        "transform": {
+          "translate_mm": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "plate": {
+        "role": "plate",
+        "source": {
+          "path": "parts/plate.step",
+          "sha256": "0318632ddd9fb62a2539837f968088a53166b454bd86b6aed38a0f43f2923aa8"
+        },
+        "transform": {
+          "translate_mm": [
+            600,
+            -40,
+            -40
+          ]
+        }
+      },
+      "rail_y": {
+        "role": "rail",
+        "source": {
+          "path": "parts/rail_y.step",
+          "sha256": "102dc8c91c4eefdd169a6f3d63c2dd34a54c4d5ae0094e6576fb5d4821e457b4"
+        },
+        "transform": {
+          "translate_mm": [
+            612,
+            -180,
+            40
+          ]
+        }
+      }
+    },
+    "results": {
+      "length": 600,
+      "seat": 0,
+      "running": 2,
+      "square": 0,
+      "location": 612,
+      "seat_volume": 0,
+      "running_volume": 0,
+      "rail_volume": 0
+    },
+    "translation_mm": 0.01,
+    "rotation_deg": 0.001,
+    "relative": 0
+  },
+  "review": {
+    "path": "review.json",
+    "sha256": "be968fa099bcecd5f4079e02b8e1eeeadfdbce5f5e679ea44c5e93d66df451e2"
+  }
+}

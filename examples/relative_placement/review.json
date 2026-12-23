@@ -1,0 +1,632 @@
+{
+  "schema_version": "cadclaw.system_review.v1",
+  "revision": "r1",
+  "fixture_only": true,
+  "context": {
+    "system": "Relative placement gantry r1, synthetic control",
+    "manufacturing": "No production process, fixture revision 1",
+    "technology": "Static STEP seating demonstration",
+    "deployment": "Offline development only",
+    "duty_cycles": [
+      "Synthetic steady 50% duty"
+    ],
+    "failure_cases": [
+      "Stall and loss of cooling pending"
+    ],
+    "interfaces": [
+      "rail_x to plate seat",
+      "illustrative loss to thermal input"
+    ]
+  },
+  "materials": [
+    {
+      "schema": "cadclaw.engineering_material.v1",
+      "material_id": "synthetic",
+      "revision": "r1",
+      "name": "unit fixture",
+      "properties": {
+        "youngs_modulus": {
+          "value": 1000000000.0,
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ],
+          "unit": "Pa",
+          "applicability": {}
+        },
+        "poisson_ratio": {
+          "value": 0.25,
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ],
+          "unit": "1",
+          "applicability": {}
+        },
+        "density": {
+          "value": 1000,
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ],
+          "unit": "kg/m^3",
+          "applicability": {}
+        },
+        "yield_strength": {
+          "value": 1000000.0,
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ],
+          "unit": "Pa",
+          "applicability": {}
+        }
+      },
+      "metadata": {
+        "process": {
+          "value": "test_process",
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ]
+        },
+        "grade": {
+          "value": "test_grade",
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ]
+        },
+        "anisotropy": {
+          "value": "isotropic",
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ]
+        }
+      }
+    }
+  ],
+  "assignments": [
+    {
+      "schema": "cadclaw.engineering_material_assignment.v1",
+      "assignment_id": "fixture-rail_x",
+      "material_id": "synthetic",
+      "material_revision": "r1",
+      "scope": "occurrence",
+      "source_ref": "parts/rail_x.step",
+      "source_sha256": "4af47e3e191776f83402bdb02d250e3edb2e11e26bbddea6a971803312ef5117",
+      "source_revision": "sha256:4af47e3e191776f83402bdb02d250e3edb2e11e26bbddea6a971803312ef5117",
+      "instance_id": "rail_x",
+      "applicability_context": {
+        "temperature": "fixture ambient",
+        "orientation": "local +X"
+      }
+    },
+    {
+      "schema": "cadclaw.engineering_material_assignment.v1",
+      "assignment_id": "fixture-plate",
+      "material_id": "synthetic",
+      "material_revision": "r1",
+      "scope": "occurrence",
+      "source_ref": "parts/plate.step",
+      "source_sha256": "0318632ddd9fb62a2539837f968088a53166b454bd86b6aed38a0f43f2923aa8",
+      "source_revision": "sha256:0318632ddd9fb62a2539837f968088a53166b454bd86b6aed38a0f43f2923aa8",
+      "instance_id": "plate",
+      "applicability_context": {
+        "temperature": "fixture ambient",
+        "orientation": "local +X"
+      }
+    },
+    {
+      "schema": "cadclaw.engineering_material_assignment.v1",
+      "assignment_id": "fixture-rail_y",
+      "material_id": "synthetic",
+      "material_revision": "r1",
+      "scope": "occurrence",
+      "source_ref": "parts/rail_y.step",
+      "source_sha256": "102dc8c91c4eefdd169a6f3d63c2dd34a54c4d5ae0094e6576fb5d4821e457b4",
+      "source_revision": "sha256:102dc8c91c4eefdd169a6f3d63c2dd34a54c4d5ae0094e6576fb5d4821e457b4",
+      "instance_id": "rail_y",
+      "applicability_context": {
+        "temperature": "fixture ambient",
+        "orientation": "local +X"
+      }
+    }
+  ],
+  "assignment_source": "explicit test substitute for every occurrence",
+  "uncertainty": "unquantified synthetic properties",
+  "environment": "fixture ambient only",
+  "cases": {
+    "loss": {
+      "discipline": "electrical",
+      "requirement": "Loss within specified transfer range",
+      "analysis_type": "duty_loss",
+      "method": {
+        "name": "fixture-adapter",
+        "version": "1"
+      },
+      "load_case": "illustrative steady duty",
+      "occurrences": [
+        "rail_x"
+      ],
+      "limits": "Only declared output intervals, no equipment rating",
+      "assumptions": "Synthetic data without experimental basis",
+      "fallback": "Require independent engineering review and bench trial",
+      "reviewer_role": "electrical reviewer",
+      "inputs": {
+        "duty": {
+          "value": 0.5,
+          "unit": "1",
+          "provenance": "synthetic interchange control"
+        }
+      },
+      "outputs": {
+        "loss": {
+          "unit": "W",
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      "required_kind": "synthetic",
+      "required": false
+    },
+    "beam": {
+      "discipline": "structural",
+      "requirement": "Bound mock static displacement",
+      "analysis_type": "static_beam_stiffness",
+      "method": {
+        "name": "fixture-adapter",
+        "version": "1"
+      },
+      "load_case": "illustrative steady duty",
+      "occurrences": [
+        "rail_x"
+      ],
+      "limits": "Only declared output intervals, no equipment rating",
+      "assumptions": "Synthetic data without experimental basis",
+      "fallback": "Require independent engineering review and bench trial",
+      "reviewer_role": "structural reviewer",
+      "inputs": {
+        "load": {
+          "value": -1,
+          "unit": "N",
+          "provenance": "synthetic interchange control"
+        }
+      },
+      "outputs": {
+        "deflection": {
+          "unit": "mm",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required_kind": "synthetic",
+      "required": false,
+      "fea": {
+        "schema": "cadclaw.analysis_readiness_inputs.v1",
+        "analysis_kind": "static_beam_stiffness",
+        "model_units": {
+          "length": "m",
+          "force": "N",
+          "moment": "N*m"
+        },
+        "idealization": {
+          "value": "beam_3d",
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ]
+        },
+        "section": {
+          "A": {
+            "value": 0.0001,
+            "status": "confirmed",
+            "provenance": [
+              "synthetic unit control"
+            ],
+            "unit": "m^2",
+            "applicability": {}
+          },
+          "Iy": {
+            "value": 1e-08,
+            "status": "confirmed",
+            "provenance": [
+              "synthetic unit control"
+            ],
+            "unit": "m^4",
+            "applicability": {}
+          },
+          "Iz": {
+            "value": 1e-08,
+            "status": "confirmed",
+            "provenance": [
+              "synthetic unit control"
+            ],
+            "unit": "m^4",
+            "applicability": {}
+          },
+          "J": {
+            "value": 2e-08,
+            "status": "confirmed",
+            "provenance": [
+              "synthetic unit control"
+            ],
+            "unit": "m^4",
+            "applicability": {}
+          },
+          "Sy": {
+            "value": 1e-06,
+            "status": "confirmed",
+            "provenance": [
+              "synthetic unit control"
+            ],
+            "unit": "m^3",
+            "applicability": {}
+          },
+          "Sz": {
+            "value": 1e-06,
+            "status": "confirmed",
+            "provenance": [
+              "synthetic unit control"
+            ],
+            "unit": "m^3",
+            "applicability": {}
+          }
+        },
+        "constraints": {
+          "value": {
+            "supports": [
+              {
+                "node_id": "root",
+                "restrained_dofs": [
+                  "DX",
+                  "DY",
+                  "DZ",
+                  "RX",
+                  "RY",
+                  "RZ"
+                ]
+              }
+            ]
+          },
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ]
+        },
+        "loads": {
+          "value": {
+            "point_loads": [
+              {
+                "node_id": "tip",
+                "force_N": [
+                  0,
+                  -1,
+                  0
+                ],
+                "moment_Nm": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "self_weight": false
+          },
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ]
+        },
+        "joints": {
+          "value": {
+            "model": "not_applicable",
+            "reason": "single member control"
+          },
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ]
+        },
+        "contacts": {
+          "value": {
+            "model": "not_applicable",
+            "reason": "single member control"
+          },
+          "status": "confirmed",
+          "provenance": [
+            "synthetic unit control"
+          ]
+        }
+      }
+    },
+    "flow": {
+      "discipline": "fluid",
+      "requirement": "Cooling flow under blockage",
+      "analysis_type": "CFD",
+      "method": {
+        "name": "unselected",
+        "version": "pending"
+      },
+      "load_case": "illustrative steady duty",
+      "occurrences": [
+        "rail_x"
+      ],
+      "limits": "Only declared output intervals, no equipment rating",
+      "assumptions": "Synthetic data without experimental basis",
+      "fallback": "Require independent engineering review and bench trial",
+      "reviewer_role": "fluid reviewer",
+      "inputs": {
+        "duty": {
+          "value": 0.5,
+          "unit": "1",
+          "provenance": "synthetic interchange control"
+        }
+      },
+      "outputs": {
+        "flow": {
+          "unit": "kg/s",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required_kind": "analysis",
+      "required": false
+    },
+    "motion": {
+      "discipline": "mechanical",
+      "requirement": "Travel without binding",
+      "analysis_type": "motion",
+      "method": {
+        "name": "unselected",
+        "version": "pending"
+      },
+      "load_case": "illustrative steady duty",
+      "occurrences": [
+        "rail_x"
+      ],
+      "limits": "Only declared output intervals, no equipment rating",
+      "assumptions": "Synthetic data without experimental basis",
+      "fallback": "Require independent engineering review and bench trial",
+      "reviewer_role": "mechanical reviewer",
+      "inputs": {
+        "stroke": {
+          "value": 1,
+          "unit": "mm",
+          "provenance": "synthetic interchange control"
+        }
+      },
+      "outputs": {
+        "clearance": {
+          "unit": "mm",
+          "minimum": 1,
+          "maximum": 5
+        }
+      },
+      "required_kind": "physical",
+      "required": false
+    },
+    "operation": {
+      "discipline": "system",
+      "requirement": "Maintain commanded travel during loss of cooling or stop safely",
+      "analysis_type": "off_normal",
+      "method": {
+        "name": "unselected",
+        "version": "pending"
+      },
+      "load_case": "illustrative steady duty",
+      "occurrences": [
+        "rail_x"
+      ],
+      "limits": "Only declared output intervals, no equipment rating",
+      "assumptions": "Synthetic data without experimental basis",
+      "fallback": "Require independent engineering review and bench trial",
+      "reviewer_role": "system reviewer",
+      "inputs": {
+        "stroke": {
+          "value": 1,
+          "unit": "mm",
+          "provenance": "synthetic interchange control"
+        }
+      },
+      "outputs": {
+        "error": {
+          "unit": "mm",
+          "minimum": 0,
+          "maximum": 0.1
+        }
+      },
+      "required_kind": "physical",
+      "required": false
+    },
+    "temperature": {
+      "discipline": "thermal",
+      "requirement": "Accept only matching electrical loss",
+      "analysis_type": "steady_temperature",
+      "method": {
+        "name": "fixture-adapter",
+        "version": "1"
+      },
+      "load_case": "illustrative steady duty",
+      "occurrences": [
+        "rail_x"
+      ],
+      "limits": "Only declared output intervals, no equipment rating",
+      "assumptions": "Synthetic data without experimental basis",
+      "fallback": "Require independent engineering review and bench trial",
+      "reviewer_role": "thermal reviewer",
+      "inputs": {
+        "heat": {
+          "value": 5,
+          "unit": "W",
+          "provenance": "synthetic interchange control"
+        }
+      },
+      "outputs": {
+        "temperature": {
+          "unit": "K",
+          "minimum": 280,
+          "maximum": 320
+        }
+      },
+      "required_kind": "synthetic",
+      "required": false,
+      "exchanges": {
+        "heat": {
+          "source": "loss",
+          "output": "loss",
+          "receipt_sha256": "32624bcccbfe557342f45d654e7981fae6851f3940cd250eccbfc21d431dd93e",
+          "domain": {
+            "unit": "W",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "mapping": "scalar total loss to rail_x local volume",
+          "regime": "steady",
+          "coupling": "one_way",
+          "assumptions": "Uniform deposition for interface test only"
+        }
+      }
+    }
+  },
+  "receipts": {
+    "loss": {
+      "path": "loss.fixture.json",
+      "sha256": "32624bcccbfe557342f45d654e7981fae6851f3940cd250eccbfc21d431dd93e"
+    },
+    "beam": {
+      "path": "beam.fixture.json",
+      "sha256": "d5b696f3f8f8164552749e4bef58a06f33b24d86e2faf1adec5bab3bc2678f99"
+    },
+    "temperature": {
+      "path": "temperature.fixture.json",
+      "sha256": "c05677e08b8f74d571ab19edb1c8e4a64f61ecb842dd7fa80f7c4df51fda10ae"
+    }
+  },
+  "lifecycle": {
+    "assembly": {
+      "requirement": "Flush datum seat",
+      "requires": "cad",
+      "evidence": "seat",
+      "occurrences": [
+        "rail_x",
+        "plate"
+      ],
+      "gap": "No physical trial or qualified review",
+      "required": false
+    },
+    "operation": {
+      "requirement": "Normal and stalled performance",
+      "requires": "physical",
+      "evidence": "operation",
+      "occurrences": [
+        "rail_x"
+      ],
+      "gap": "No physical trial or qualified review",
+      "required": false
+    },
+    "manufacturing": {
+      "requirement": "Process capability and inspection plan",
+      "requires": "review",
+      "evidence": null,
+      "occurrences": [
+        "rail_x"
+      ],
+      "gap": "No physical trial or qualified review",
+      "required": false
+    },
+    "inspection": {
+      "requirement": "Inspection reach and clearance",
+      "requires": "physical",
+      "evidence": null,
+      "occurrences": [
+        "rail_x"
+      ],
+      "gap": "No physical trial or qualified review",
+      "required": false
+    },
+    "maintenance": {
+      "requirement": "Service access, interval and consumables pending owner input",
+      "requires": "review",
+      "evidence": null,
+      "occurrences": [
+        "rail_x"
+      ],
+      "gap": "No physical trial or qualified review",
+      "required": false
+    },
+    "repair": {
+      "requirement": "Isolation procedure reference, replaceability and tool path pending",
+      "requires": "physical",
+      "evidence": null,
+      "occurrences": [
+        "rail_x"
+      ],
+      "gap": "No physical trial or qualified review",
+      "required": false
+    },
+    "disassembly": {
+      "requirement": "Removal order and tool clearance",
+      "requires": "physical",
+      "evidence": null,
+      "occurrences": [
+        "rail_x"
+      ],
+      "gap": "No physical trial or qualified review",
+      "required": false
+    },
+    "recovery": {
+      "requirement": "Segregation and material recovery route",
+      "requires": "review",
+      "evidence": null,
+      "occurrences": [
+        "rail_x"
+      ],
+      "gap": "No physical trial or qualified review",
+      "required": false
+    }
+  },
+  "trl": {
+    "criteria_version": "local example TRL v1",
+    "criteria": {
+      "first": {
+        "assessor": "fixture only",
+        "timestamp": "2026-12-21T00:00:00Z",
+        "configuration": "r1",
+        "criterion": "Demonstrate representative system operation",
+        "applicability": "offline fixture only",
+        "assumptions": "No field evidence",
+        "evidence": [
+          "assembly",
+          "operation"
+        ],
+        "gaps": [
+          "Owner criteria and qualified assessment pending"
+        ],
+        "disposition": "not_assessed"
+      }
+    }
+  },
+  "mrl": {
+    "criteria_version": "local example MRL v1",
+    "criteria": {
+      "first": {
+        "assessor": "fixture only",
+        "timestamp": "2026-12-21T00:00:00Z",
+        "configuration": "r1",
+        "criterion": "Demonstrate process and inspection controls",
+        "applicability": "offline fixture only",
+        "assumptions": "No field evidence",
+        "evidence": [
+          "manufacturing",
+          "inspection"
+        ],
+        "gaps": [
+          "Owner criteria and qualified assessment pending"
+        ],
+        "disposition": "not_assessed"
+      }
+    }
+  }
+}
