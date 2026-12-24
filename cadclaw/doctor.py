@@ -21,7 +21,6 @@ Usage:
 from __future__ import annotations
 
 import importlib
-import os
 import sys
 import time
 from pathlib import Path
@@ -124,12 +123,24 @@ def probe_venv(prefix: Optional[str] = None) -> List[Finding]:
                 f"on this machine (home = {home})."
             ),
             suggested_fix=(
-                "This venv was probably created on a different machine. Recreate it:\n"
-                "  rm -rf <venv-dir>\n"
-                "  python -m venv <venv-dir>\n"
-                "  <venv-dir>/Scripts/activate   # Windows\n"
-                "  <venv-dir>/bin/activate       # POSIX\n"
-                "  pip install -e ."
+                "Keep the original environment. Open a new terminal and use a working "
+                "Python (3.11 shown). For a source install, start in the CADCLAW "
+                "checkout. For a package-index install, replace '-e .' below with "
+                "your original CADCLAW requirement. Choose a separate, "
+                "unused path. If .venv-recovery already exists, pick a new name "
+                "throughout. Run the commands for your platform one at a time. "
+                "Continue to doctor only if creation and installation succeed.\n"
+                "Windows (PowerShell):\n"
+                "  py -3.11 -m venv .venv-recovery\n"
+                r"  .\.venv-recovery\Scripts\python.exe -m pip install -e ." "\n"
+                r"  .\.venv-recovery\Scripts\cadclaw.exe doctor" "\n"
+                "POSIX:\n"
+                "  python3.11 -m venv .venv-recovery\n"
+                "  ./.venv-recovery/bin/python -m pip install -e .\n"
+                "  ./.venv-recovery/bin/cadclaw doctor\n"
+                "Switch your CLI or MCP configuration only after the required "
+                "checks pass. For a warning (exit 2), check whether you need "
+                "the affected feature before switching."
             ),
             evidence={"pyvenv_cfg": str(cfg), "home": home, "venv_prefix": str(p)},
         ))
@@ -199,7 +210,7 @@ def probe_dependencies() -> List[Finding]:
             if isinstance(version, tuple):
                 version = ".".join(str(x) for x in version)
             out.append(Finding(
-                id=f"doctor.dep_ok",
+                id="doctor.dep_ok",
                 category="doctor",
                 severity=Severity.PASS,
                 message=f"{mod_name} {version} importable",
@@ -224,7 +235,7 @@ def probe_dependencies() -> List[Finding]:
 def probe_mcp_inproc() -> List[Finding]:
     out: List[Finding] = []
     try:
-        from cadclaw_mcp.server import handle_request, TOOLS
+        from cadclaw_mcp.server import handle_request
     except Exception as e:
         out.append(Finding(
             id="doctor.mcp_import_failed",

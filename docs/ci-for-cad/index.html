@@ -344,7 +344,7 @@ jobs:
 <p><strong>Verified working (the regression-test surface):</strong></p>
 <ul>
 <li>Tests exercised configured BOM publication-boundary rules and redaction behavior. This supports the tested paths and fixtures only; it is not a guarantee that every current or future output path removes all sensitive data.</li>
-<li><code>cadclaw doctor</code> correctly resolved a venv with a <code>pyvenv.cfg</code> pointing at a deleted Python on a different machine, then ran clean against the freshly built venv.</li>
+<li><code>cadclaw doctor</code> reported that the original environment’s <code>pyvenv.cfg</code> pointed to a missing Python interpreter. A later doctor run passed in the freshly built environment.</li>
 <li>The <code>init_rules.py</code> scaffolder produced a small number of confident matches and a larger number of commented-out unknowns from a real-world BOM, defaulting on the side of asking the user to inspect rather than over-promising.</li>
 <li>The MCP server started and registered its available CADCLAW tools.</li>
 </ul>

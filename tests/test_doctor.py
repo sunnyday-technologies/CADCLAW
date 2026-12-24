@@ -1,8 +1,8 @@
 """Tests for cadclaw/doctor.py."""
-import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from cadclaw.doctor import (
     probe_dependencies,
@@ -30,18 +30,33 @@ class TestProbeVenv(unittest.TestCase):
 
     def test_broken_pyvenv_cfg_fails(self):
         with tempfile.TemporaryDirectory() as td:
-            cfg = Path(td) / "pyvenv.cfg"
-            cfg.write_text(
-                "home = /nonexistent/python/home\n"
-                "include-system-site-packages = false\n"
-                "version = 3.11.4\n",
-                encoding="utf-8",
-            )
-            findings = probe_venv(prefix=td)
-            self.assertEqual(findings[0].id, "doctor.pyvenv_broken")
-            self.assertEqual(findings[0].severity, Severity.FAIL)
-            # Suggested fix should mention recreating the venv
-            self.assertIn("recreate", (findings[0].suggested_fix or "").lower())
+            root = Path(td)
+            prefix = root / "original venv"
+            prefix.mkdir()
+            missing_home = root / "missing python"
+            cfg = prefix / "pyvenv.cfg"
+            original = f"home = {missing_home}\n".encode()
+            cfg.write_bytes(original)
+            marker = prefix / "keep.txt"
+            marker.write_bytes(b"preserve me")
+
+            with patch("subprocess.Popen", side_effect=AssertionError("process launch")), \
+                 patch("os.system", side_effect=AssertionError("shell launch")), \
+                 patch("shutil.rmtree", side_effect=AssertionError("directory cleanup")):
+                finding, = probe_venv(prefix=str(prefix))
+
+            self.assertEqual(finding.id, "doctor.pyvenv_broken")
+            self.assertEqual(finding.severity, Severity.FAIL)
+            self.assertEqual(finding.evidence, {
+                "pyvenv_cfg": str(cfg), "home": str(missing_home), "venv_prefix": str(prefix),
+            })
+            self.assertEqual(set(root.rglob("*")), {prefix, cfg, marker})
+            self.assertEqual(cfg.read_bytes(), original)
+            self.assertEqual(marker.read_bytes(), b"preserve me")
+            self.assertIn("unused path", finding.suggested_fix)
+            self.assertNotIn("rm -rf", finding.suggested_fix)
+            self.assertIn(r".\.venv-recovery\Scripts\cadclaw.exe doctor", finding.suggested_fix)
+            self.assertIn("./.venv-recovery/bin/cadclaw doctor", finding.suggested_fix)
 
     def test_pyvenv_pointing_at_existing_dir_passes(self):
         with tempfile.TemporaryDirectory() as venv_dir, \
