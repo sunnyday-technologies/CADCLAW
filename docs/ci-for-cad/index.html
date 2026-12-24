@@ -9,7 +9,8 @@
   <meta property="og:description" content="Run repeatable, configured checks over authored STEP assemblies in CI. CADCLAW reports evidence and limitations; engineering review and physical validation remain required." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://cadclaw.io/ci-for-cad/" />
-  <meta property="og:image" content="https://cadclaw.io/media/m3crete_radial_spin.gif" />
+  <meta property="og:image" content="https://cadclaw.io/ci-for-cad/step-ci-visual-abstract.jpg" />
+  <meta property="og:image:alt" content="An authored STEP assembly and bill of materials feed a CI check that highlights an overlap for engineering review." />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/CADCLAW_logo.jpg" type="image/jpeg" />
   <link rel="stylesheet" href="/styles.css" />
@@ -99,6 +100,9 @@
     letter-spacing: 0;
   }
   main.pillar-content p { margin: 0 0 1.1rem; }
+  .pillar-content figure { margin: 0 0 1.6rem; }
+  .pillar-content figure img { display: block; width: 100%; height: auto; }
+  .pillar-content figcaption { margin-top: 0.65rem; font-size: 0.95rem; }
   main.pillar-content ul, main.pillar-content ol { margin: 0 0 1.2rem 1.5rem; }
   main.pillar-content li { margin-bottom: 0.4rem; }
   main.pillar-content blockquote {
@@ -161,6 +165,10 @@
 
   <main class="pillar-content">
 <h1 id="continuous-integration-for-mechanical-design-a-pytest-style-workflow-for-step-assemblies">Continuous Integration for Mechanical Design: A Pytest-Style Workflow for STEP Assemblies</h1>
+<figure>
+  <img src="/ci-for-cad/step-ci-visual-abstract.jpg" width="1536" height="1024" fetchpriority="high" alt="A motor mount and slotted beam appear beside their bill of materials. An amber inset marks their intersection in the assembly, and a report flags interference for review." />
+  <figcaption>In this illustrated example, a pull-request check finds an overlap in the authored STEP assembly. An engineer reviews the affected parts alongside inventory and dimensional findings. The <a href="#frame-fea">frame analysis below</a> shows how a separate calculation answers a load question.</figcaption>
+</figure>
 <p>Software has had continuous integration for a quarter of a century. Every pull request runs a unit-test suite, a linter, a type checker, and a coverage gate before a human is allowed to look at it. Mechanical design has the engineer's eyeballs and an expensive prototype.</p>
 <p><a href="https://cadclaw.io/">CADCLAW</a> is an open-source framework that qualified teams can evaluate as a repeatable check layer for authored STEP assemblies. When configured in CI, it emits structured findings and a pass/warn/fail exit code. It is not a CAD authoring tool, a security sandbox, or an engineering certification system.</p>
 <p>This piece explains the check families, provides a <code>pytest</code>-style example, shows an illustrative GitHub Actions configuration, and summarizes bounded M3-CRETE development observations. A detected geometric condition is a review input: it does not by itself prove that a fabrication failure, cost, delay, or safety event would have occurred.</p>
@@ -196,10 +204,14 @@
 
 DimRule(label='ymount', thin_axis=4.0, thin_tol=0.5)
 </code></pre>
-<p><code>DimensionalCheck.run()</code> walks every part with that label, sorts the bounding-box dimensions, and asserts the smallest axis is within tolerance of the declared <code>thin_axis</code>. A violation reports the actual dimensions and a human-readable message. This is the gate that catches a swapped-argument <code>box(80, 90, 4)</code> versus <code>box(80, 4, 90)</code> regression because the sorted bbox tuple changes when the thin axis is wrong.</p>
+<p><code>DimensionalCheck.run()</code> walks every part with that label, sorts the bounding-box dimensions, and checks the smallest dimension against the declared <code>thin_axis</code>. With the rule above, a 5 mm plate falls outside the 4.0 ± 0.5 mm tolerance. Sorting preserves the same three lengths when axes are exchanged, so checking plate orientation requires a separate rule.</p>
 <h3 id="kinematic">Structural</h3>
 <p>The structural gate sizes the static load budget: beam sag, motor torque margin, and belt tension. It does not sweep range of motion or check clearance through travel. Implementation lives in <code>cadclaw/kinematics.py</code>. Three computations are exposed: <code>beam_deflection()</code> (Euler-Bernoulli simply-supported beam with point load and distributed self-weight), <code>motor_torque_budget()</code> (acceleration plus friction plus gravity force budget against motor holding torque, with belt efficiency and torque derating), and <code>belt_tension()</code> (per-belt tension against breaking and working limits).</p>
 <p>Worked example: an X-axis carrying a moderate payload on a long extrusion, driven by a NEMA23 through a small pulley. <code>motor_torque_budget(...)</code> returns a <code>MotorResult</code> with a <code>safety_factor</code> field. If safety drops below the project's threshold, the gate fails. This is the bug that ships when an engineer swaps to a heavier toolhead and forgets to re-check the motor budget; in fabrication it manifests as missed steps under acceleration.</p>
+<figure id="frame-fea">
+  <a href="/ci-for-cad/m3-2-frame-bending.png"><img src="/ci-for-cad/m3-2-frame-bending.png" width="1800" height="1125" loading="lazy" alt="M3-2 beam-frame FEA with fixed bases, member self-weight and a 49 N downward load at the center. Both X-gantry halves reach 1.74 MPa peak bending stress. Peak frame deflection is 0.207 mm." /></a>
+  <figcaption>The optional PyNite beam-frame example applies a 49 N printhead load at midspan and includes member self-weight. Each color shows the maximum bending stress for one member. Both X-gantry halves reach 1.74 MPa. The model predicts 0.207 mm peak deflection with idealized fixed bases. Joint flexibility and stresses around individual fasteners require separate evaluation. <a href="https://github.com/sunnyday-technologies/CADCLAW/blob/08092dd259d65341472f96938bb83d78f584dcc1/examples/m3_crete/m3_fea_load_cases.yaml">Load-case inputs</a> · <a href="/ci-for-cad/m3-2-member-demands.csv">Member results (CSV)</a>.</figcaption>
+</figure>
 <h3 id="tolerance">Tolerance</h3>
 <p>CADCLAW's <code>cadclaw/tolerance.py</code> implements a focused tolerance-chain analysis in Python. A <code>ToleranceChain</code> accumulates <code>Dimension</code> objects with <code>nominal</code>, <code>plus</code>, <code>minus</code>, <code>distribution</code>, and <code>direction</code> fields, then <code>analyze()</code> reports worst-case, RSS, and Monte Carlo results. It also reports a calculated <code>Cpk</code> value and per-dimension variance contribution. These outputs depend on the user's model and distribution assumptions and do not replace a qualified tolerance analysis or process study.</p>
 <p>A real failure mode this catches: motor-shaft alignment. A chain of beam length, shim, plate, and motor offset, each with its own tolerance, can pass RSS while failing worst-case. The report tells you which dimension contributes the most variance. That is a tolerance-budget conversation grounded in numbers.</p>
@@ -344,7 +356,7 @@ jobs:
 <p><strong>Verified working (the regression-test surface):</strong></p>
 <ul>
 <li>Tests exercised configured BOM publication-boundary rules and redaction behavior. This supports the tested paths and fixtures only; it is not a guarantee that every current or future output path removes all sensitive data.</li>
-<li><code>cadclaw doctor</code> correctly resolved a venv with a <code>pyvenv.cfg</code> pointing at a deleted Python on a different machine, then ran clean against the freshly built venv.</li>
+<li><code>cadclaw doctor</code> reported that the original environment’s <code>pyvenv.cfg</code> pointed to a missing Python interpreter. A later doctor run passed in the freshly built environment.</li>
 <li>The <code>init_rules.py</code> scaffolder produced a small number of confident matches and a larger number of commented-out unknowns from a real-world BOM, defaulting on the side of asking the user to inspect rather than over-promising.</li>
 <li>The MCP server started and registered its available CADCLAW tools.</li>
 </ul>
@@ -409,7 +421,8 @@ DOI: 10.5281/zenodo.19647390
       "description": "How to run automated validation gates over STEP CAD assemblies on every pull request, using the open-source CADCLAW framework.",
       "url": "https://cadclaw.io/ci-for-cad/",
       "datePublished": "2026-04-27",
-      "dateModified": "2026-04-27",
+      "dateModified": "2026-12-24",
+      "image": "https://cadclaw.io/ci-for-cad/step-ci-visual-abstract.jpg",
       "author": {
         "@type": "Organization",
         "name": "Sunnyday Technologies",
