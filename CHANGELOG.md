@@ -7,7 +7,25 @@ changes bump MINOR and are called out explicitly under **Changed**.
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-26
+
 ### Added
+
+- Run a versioned assembly plan with `cadclaw qa`. Check the plan first with
+  `--lint-only`, then compare named occurrences and requirements with a pinned
+  baseline. Each run writes a summary and a machine-readable receipt.
+- Replay sampled grasp, hold and release traces with `cadclaw qa --cycle`.
+  The checks cover the supplied samples. They do not establish continuous
+  clearance, friction, load capacity or physical performance.
+- Record material assignments, analysis readiness and reviewed evidence.
+  The example uses synthetic evidence and assigns no readiness level.
+- Inspect revision reports, authored source reuse and guarded solid-pair
+  queries. The optional USD project prototype stays outside the base install.
+
+### Fixed
+
+- Broken-environment guidance in `cadclaw doctor` preserves the original
+  environment and recommends a separate unused path.
 
 ### Changed
 

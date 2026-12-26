@@ -106,12 +106,12 @@
   <section id="recent-update" class="section update-section" aria-labelledby="recent-update-title">
     <div class="update-grid">
       <div class="update-copy">
-        <p class="eyebrow">September 2026 update</p>
-        <h2 id="recent-update-title">Same scores. Stronger evidence.</h2>
-        <p class="lede">GitHub v0.11.0 adds two checks: semantic PMI presence and an opt-in AP242 round trip. MARB now pins each benchmark method to a version and records hashes that tie a result to the exact source, runtime and gates that produced it.</p>
-        <p>The MARB <strong>GAP</strong>, <strong>POS</strong> and <strong>ORIENT</strong> formulas are unchanged, but stricter validation can change whether a run is accepted. This update adds no new benchmark results.</p>
+        <p class="eyebrow">December 2026 update</p>
+        <h2 id="recent-update-title">What changed in this assembly?</h2>
+        <p class="lede">CADCLAW v0.12.0 checks a design revision against a pinned baseline. Run <code>cadclaw qa</code> to see which parts moved, which requirements failed and where evidence is missing.</p>
+        <p>Try the sample grasp with <code>cadclaw qa --cycle</code>. It checks the recorded poses. A physical grip test is still needed to measure slip under load.</p>
         <div class="cta-row">
-          <a class="cta" href="https://github.com/sunnyday-technologies/CADCLAW/blob/main/docs/cadclaw-marb-original-scope-closeout-2026-09-06.md">Read the closeout record →</a>
+          <a class="cta" href="https://github.com/sunnyday-technologies/CADCLAW/blob/v0.12.0/examples/relative_placement/QA.md">Run the example →</a>
         </div>
       </div>
       <figure class="update-figure">
@@ -151,7 +151,7 @@ bom_audit:
       expected_qty: 1</pre>
     <h3><code>bom/public_bom.json</code></h3>
 <pre class="code">{"items": [{"id": "rail_x", "name": "Rail", "qty": 1, "mfg_type": "buy"}]}</pre>
-    <p class="muted">Check the report to see which gates actually ran. Semantic PMI (<code>pmi_present</code>) and AP242 round-trip checks are in the <a href="https://github.com/sunnyday-technologies/CADCLAW/releases/tag/v0.11.0">v0.11.0 GitHub release</a>, not in the PyPI version above. For backward compatibility, <code>claim_audit.scan_paths</code> defaults to <code>README.md</code>, so override that list explicitly when the public claims live elsewhere. Scaffold the <code>labels</code> block from an existing STEP file with <code>examples/init_rules.py</code>. Full how-it-works write-up: <a href="/ci-for-cad/">CI for mechanical design →</a></p>
+    <p class="muted">Check the report to see which gates actually ran. Semantic PMI (<code>pmi_present</code>) and AP242 round-trip checks are in the <a href="https://github.com/sunnyday-technologies/CADCLAW/releases/tag/v0.12.0">v0.12.0 GitHub release</a>, not in the PyPI version above. For backward compatibility, <code>claim_audit.scan_paths</code> defaults to <code>README.md</code>, so override that list explicitly when the public claims live elsewhere. Scaffold the <code>labels</code> block from an existing STEP file with <code>examples/init_rules.py</code>. Full how-it-works write-up: <a href="/ci-for-cad/">CI for mechanical design →</a></p>
   </section>
 
   <section id="checks" class="section dark">
@@ -163,8 +163,8 @@ bom_audit:
       <div class="gate"><h3>Interference</h3><p>Solid-solid overlaps by BRep boolean intersection, not just bounding boxes.</p></div>
       <div class="gate"><h3>Adjacency</h3><p>Parts that should be near each other but aren't, like a motor 600&nbsp;mm from its mount.</p></div>
       <div class="gate"><h3>Dimensional</h3><p>Wrong thickness, swapped <code>box()</code> args, impossible dimensions.</p></div>
-      <div class="gate new"><h3>Semantic PMI</h3><p>Whether declared AP242 semantic dimensions, geometric tolerances and datums are present. Graphical PMI, materials and notes are out of scope. In release 0.11.0, not yet on PyPI.</p></div>
-      <div class="gate new"><h3>AP242 round trip</h3><p>Opt-in. Imports the STEP with OCCT, exports AP242 and reimports it, then compares shape counts, geometry measures, declared interface gaps and semantic-PMI class counts. Matches up to 256 shapes one to one; larger comparisons stop with an error rather than sample. It does not prove native-model fidelity or conformance. In release 0.11.0, not yet on PyPI.</p></div>
+      <div class="gate new"><h3>Semantic PMI</h3><p>Whether declared AP242 semantic dimensions, geometric tolerances and datums are present. Graphical PMI, materials and notes are out of scope. Available since CADCLAW 0.11.0.</p></div>
+      <div class="gate new"><h3>AP242 round trip</h3><p>Opt-in. Imports the STEP with OCCT, exports AP242 and reimports it, then compares shape counts, geometry measures, declared interface gaps and semantic-PMI class counts. Matches up to 256 shapes one to one; larger comparisons stop with an error rather than sample. It does not prove native-model fidelity or conformance. Available since CADCLAW 0.11.0.</p></div>
       <div class="gate new"><h3>Floating</h3><p>Non-exempt parts isolated from the structural frame beyond a max gap.</p></div>
       <div class="gate"><h3>Structural</h3><p>Beam deflection, motor torque budget, belt tension. Static load math, not motion-clearance or full-travel sweeps.</p></div>
       <div class="gate"><h3>Tolerance</h3><p>Worst-case, RSS, Monte Carlo stacking with C<sub>pk</sub> and variance decomposition.</p></div>
@@ -172,7 +172,7 @@ bom_audit:
     </div>
 
     <div class="callout">
-      <strong>Honesty toolchain:</strong> <code>cadclaw doctor</code> checks the environment, <code>cadclaw publish-audit</code> checks publication boundaries, and <code>cadclaw claim-audit</code> flags selected overclaim patterns. GitHub v0.11.0 provides 24 local MCP tools, including <code>run_harness</code>. PyPI 0.10.0 provides 23 local MCP tools. It is not a security sandbox: it reads the paths it is given, six assembly tools write outputs, and it runs with your account's permissions. Use a least-privilege working copy and review what the tools read and write.
+      <strong>Honesty toolchain:</strong> <code>cadclaw doctor</code> checks the environment, <code>cadclaw publish-audit</code> checks publication boundaries, and <code>cadclaw claim-audit</code> flags selected overclaim patterns. GitHub v0.12.0 provides 24 local MCP tools, including <code>run_harness</code>. PyPI 0.10.0 provides 23 local MCP tools. It is not a security sandbox: it reads the paths it is given, six assembly tools write outputs, and it runs with your account's permissions. Use a least-privilege working copy and review what the tools read and write.
     </div>
   </section>
 

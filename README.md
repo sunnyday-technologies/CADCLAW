@@ -4,7 +4,7 @@
 
 **Build STEP CAD assemblies from authored parts, then check them automatically.**
 
-![M3-CRETE radial explode animation](docs/media/m3crete_radial_spin.gif)
+![M3-CRETE radial explode animation](https://raw.githubusercontent.com/sunnyday-technologies/CADCLAW/v0.12.0/docs/media/m3crete_radial_spin.gif)
 
 *Generated end-to-end with `render_radial_explode_gif("M3-2_Assembly.step", "out.gif")` — parts explode radially from the centroid, then camera orbits 360°. 99+ parts, no manual animation work.*
 
@@ -41,7 +41,7 @@ Connector frames (extrusion ends, mount faces, rail slots, wheel contacts, shaft
 
 Assembly outputs are non-authoritative by design: `protected_paths` stops a build from overwriting your real CAD exports.
 
-**Docs:** [The assembly spec](docs/assembly-spec.md) is the field-by-field reference. [`examples/relative_placement/`](examples/relative_placement/README.md) is a small runnable example of constraint placement: three parts, one datum, both lock modes, with the solved coordinates asserted in tests.
+**Docs:** [The assembly spec](https://github.com/sunnyday-technologies/CADCLAW/blob/v0.12.0/docs/assembly-spec.md) is the field-by-field reference. [`examples/relative_placement/`](https://github.com/sunnyday-technologies/CADCLAW/blob/v0.12.0/examples/relative_placement/README.md) is a small runnable example of constraint placement: three parts, one datum, both lock modes, with the solved coordinates asserted in tests.
 
 ```bash
 cadclaw assemble check-round examples/relative_placement/gantry.yaml
@@ -69,9 +69,9 @@ CADCLAW validates STEP assemblies + BOM JSON through a chain of automated gates:
 | **Disassembly** | Sequenced part removal, radial exploded views, animation frame export. |
 | **Render** | STEP → PNG → animated GIF via offscreen VTK. |
 
-The CLI harness runs the checks declared in `cadclaw.yaml`; geometry checks share the STEP export when possible, while parity, semantic PMI presence, AP242 round-trip preservation, render, disassembly, tolerance, and audits are also available as focused commands/APIs. Every report includes a **confidence budget** that lists what was checked, what was not, and what assumptions were made. Reports also carry a separate [gate-method version](docs/gate-spec.md), so method changes do not silently relabel historical results or force a rules-schema migration.
+The CLI harness runs the checks declared in `cadclaw.yaml`; geometry checks share the STEP export when possible, while parity, semantic PMI presence, AP242 round-trip preservation, render, disassembly, tolerance, and audits are also available as focused commands/APIs. Every report includes a **confidence budget** that lists what was checked, what was not, and what assumptions were made. Reports also carry a separate [gate-method version](https://github.com/sunnyday-technologies/CADCLAW/blob/v0.12.0/docs/gate-spec.md), so method changes do not silently relabel historical results or force a rules-schema migration.
 
-GitHub v0.11.0 provides 24 local MCP tools, including `run_harness`. PyPI 0.10.0 provides 23 local MCP tools. The stateless `run_harness` tool uses the same versioned gate registry and report contract as the library and CLI; the six `assemble_*` tools build and inspect assemblies; the remainder expose focused checks, analysis, audits, and rendering. It does not provide native-CAD application control, but it is **not a security sandbox**: path-taking tools can read specified files, assembly tools can write configured outputs, and the server inherits the local process account's filesystem permissions. Use a least-privilege working copy and review tool inputs and outputs.
+CADCLAW 0.12.0 provides 24 local MCP tools, including `run_harness`. The stateless `run_harness` tool uses the same versioned gate registry and report contract as the library and CLI; the six `assemble_*` tools build and inspect assemblies; the remainder expose focused checks, analysis, audits, and rendering. It does not provide native-CAD application control, but it is **not a security sandbox**: path-taking tools can read specified files, assembly tools can write configured outputs, and the server inherits the local process account's filesystem permissions. Use a least-privilege working copy and review tool inputs and outputs.
 
 The render-producing assembly tools return their PNGs as **inline images**, so the assistant can look at what it just built instead of trusting a path string. Every render is also written to disk, giving the human a per-step traceability artifact of what changed and when.
 
@@ -102,18 +102,19 @@ These three tools exist because the truthfulness of CADCLAW's reports is only as
 
 ## Using CADCLAW with an AI assistant
 
-If an AI assistant is editing your CAD code, point it at [AGENTS.md](AGENTS.md). The short version: **place authored parts; do not generate them.** CADCLAW verifies geometry the user authored in native CAD tools; only genuinely parametric stock (extrusion bars, V-wheels) should ever be generated by the assistant. AGENTS.md exists because field tests showed that AI-generated plates and motor mounts can ship with hole patterns that do not align with their assemblies.
+If an AI assistant is editing your CAD code, point it at [AGENTS.md](https://github.com/sunnyday-technologies/CADCLAW/blob/v0.12.0/AGENTS.md). The short version: **place authored parts; do not generate them.** CADCLAW verifies geometry the user authored in native CAD tools; only genuinely parametric stock (extrusion bars, V-wheels) should ever be generated by the assistant. AGENTS.md exists because field tests showed that AI-generated plates and motor mounts can ship with hole patterns that do not align with their assemblies.
 
 For diagnostic queries (signature histogram, "what is this part", "what overlaps with X"), use `cadclaw inspect` rather than writing throwaway probe scripts.
 
 ## Quick Start
 
 ```bash
-pip install cadclaw==0.10.0
+python -m pip install cadclaw==0.12.0
 # cadquery, vtk, Pillow, pyyaml, pydantic are pulled in automatically.
-# For the tagged source release (includes run_harness and the AP242 gates):
-#   git clone --branch v0.11.0 https://github.com/sunnyday-technologies/CADCLAW.git
-#   cd CADCLAW && pip install -e .
+# For the example plans and STEP fixtures, get the matching checkout:
+#   git clone --branch v0.12.0 https://github.com/sunnyday-technologies/CADCLAW.git
+#   cd CADCLAW
+# To install from that checkout instead, run python -m pip install .
 
 cadclaw doctor                          # verify your environment first
 ```
@@ -150,18 +151,16 @@ print(report)
 
 ### CLI workflow
 
-To check the example assembly, run
+From the root of the v0.12.0 checkout, run
 `python -m cadclaw_cli qa examples/relative_placement/system.qa.json --out run-01`.
-The [QA guide](examples/relative_placement/QA.md) covers CI, regression scope,
+The [QA guide](https://github.com/sunnyday-technologies/CADCLAW/blob/v0.12.0/examples/relative_placement/QA.md) covers CI, regression scope,
 reviewed evidence and the limits of the synthetic analysis example.
 To try a sampled grasp, hold and release, run
 `python -m cadclaw_cli qa --cycle examples/relative_placement/cycle.json --out cycle-01`.
 
 Configure once in `cadclaw.yaml` — labels, expected inventory, regions, BOM
 rules, claim-audit terms, publish-audit globs — then drive everything from
-the `cadclaw` console script. This example uses the GitHub v0.11.0 checkout,
-which includes the scaffolding script and both AP242 commands. For PyPI 0.10.0,
-use the [single-rail quick start](https://cadclaw.io/#quick-start).
+the `cadclaw` console script. This example uses the scaffolding script from the v0.12.0 checkout.
 
 ```bash
 cadclaw doctor                                    # 1. verify the environment
@@ -174,11 +173,11 @@ cadclaw publish-audit --rules cadclaw.yaml        # before `git push`
 cadclaw claim-audit --rules cadclaw.yaml --report-format md -o report.md
 ```
 
-Exit codes: `0` pass, `1` fail, `2` warn-only (no fails), `3` internal error.
+For `cadclaw qa`, exit code `0` means the requested scope passed, `1` a design or regression failure, `2` unresolved or refused evidence and `3` an execution or integrity error. Argument parsing can also return `2`. The harness uses `2` for warnings.
 
 ### Semantic AP242 PMI presence
 
-> This gate requires the [GitHub v0.11.0 source release](https://github.com/sunnyday-technologies/CADCLAW/releases/tag/v0.11.0).
+> Available since CADCLAW 0.11.0.
 
 Declare only the semantic PMI classes the task requires:
 
@@ -205,7 +204,7 @@ It is a versioned declared check, not a PMI or interoperability certification.
 
 ### AP242 STEP round-trip preservation
 
-> This gate requires the [GitHub v0.11.0 source release](https://github.com/sunnyday-technologies/CADCLAW/releases/tag/v0.11.0).
+> Available since CADCLAW 0.11.0.
 
 The focused command, or the harness when explicitly enabled, performs an
 actual OCCT XCAF import, AP242 export, and reimport. The source file is never
@@ -322,13 +321,13 @@ https://github.com/sunnyday-technologies/CADCLAW
 DOI: 10.5281/zenodo.19647390
 ```
 
-A [`CITATION.cff`](CITATION.cff) file is included for automated citation tooling.
+A [`CITATION.cff`](https://github.com/sunnyday-technologies/CADCLAW/blob/v0.12.0/CITATION.cff) file is included for automated citation tooling.
 
 ## Origin Story
 
 CADCLAW was developed alongside the [M3-CRETE](https://github.com/sunnyday-technologies/M3-CRETE) open-source concrete 3D printer project to make checks over a large, part-dense authored assembly repeatable. Historical development observations motivated the inventory, interference, adjacency, dimensional, parity, and publication-boundary checks. Treat those observations as test-design inputs, not as proof of avoided fabrication costs, prevented defects, physical validation, or universal performance. The current repository tests and versioned reports are the controlling evidence for specific behavior.
 
-See [examples/m3_crete/](examples/m3_crete/) for the reference implementation.
+See [examples/m3_crete/](https://github.com/sunnyday-technologies/CADCLAW/tree/v0.12.0/examples/m3_crete/) for the reference implementation.
 
 ## Modules
 
@@ -383,7 +382,7 @@ Offscreen VTK rendering of STEP files to PNG, plus GIF stitching. `make_disassem
 The runner. Chains gates, loads parts once, reports pass/fail with timing.
 
 ### `cadclaw_mcp/`
-GitHub v0.11.0 provides 24 local MCP tools, including `run_harness`. PyPI 0.10.0 provides 23 local MCP tools. `run_harness` is a stateless wrapper over the same configured-harness library entry point used by the CLI. The six `assemble_*` tools cover spec validation, compilation, the check round, component inspection, review rendering, and sequence export; the remainder run focused checks and audits. Render-producing tools return PNGs inline and can write configured output files. The server runs with the local process account's permissions and is not a security sandbox.
+CADCLAW 0.12.0 provides 24 local MCP tools, including `run_harness`. `run_harness` is a stateless wrapper over the same configured-harness library entry point used by the CLI. The six `assemble_*` tools cover spec validation, compilation, the check round, component inspection, review rendering, and sequence export; the remainder run focused checks and audits. Render-producing tools return PNGs inline and can write configured output files. The server runs with the local process account's permissions and is not a security sandbox.
 
 ## CI/CD Integration
 
