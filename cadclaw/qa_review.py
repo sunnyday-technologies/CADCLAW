@@ -137,6 +137,7 @@ class Package(Contract):
     cases: dict[Name, Case]
     receipts: dict[Name, Pin]
     lifecycle: dict[Name, Lifecycle]
+    process_gate: dict[Name, Name] | None = None
     trl: Rubric
     mrl: Rubric
 
@@ -323,6 +324,58 @@ def load_package(root, plan):
     return package
 
 
+def process_gate(package, cases, geometry, blocking):
+    """Evaluate a strict per-occurrence inspection gate for the declared manufacturing scope.
+
+    Each occurrence needs its own system case. A fixture verdict advances only
+    the fixture exercise. It cannot change a lifecycle record or authorize production.
+    """
+    item = package.lifecycle.get("manufacturing")
+    scope = sorted(set(item.occurrences)) if item else []
+    mapping = package.process_gate
+    valid = (
+        item is not None
+        and item.requires != "cad"
+        and len(scope) == len(item.occurrences)
+        and set(scope) == mapping.keys()
+        and (not item.evidence or set(mapping.values()) == {item.evidence})
+    )
+    verdicts = {part: "inconclusive" for part in scope}
+    if valid and geometry == "pass":
+        for part, key in mapping.items():
+            case = package.cases.get(key)
+            if not case or case.discipline != "system" or case.occurrences != [part]:
+                continue
+            if item.requires == "physical" and case.required_kind != "physical":
+                continue
+            row = cases[key]
+            if row["status"] not in ("bound", "fixture_only", "outside_limits"):
+                continue
+            # The legacy result can report a limit violation before checking
+            # every unit and review flag. Require complete evidence either way.
+            result = row["result"]
+            if any(result["outputs"][k]["unit"] != domain.unit for k, domain in case.outputs.items()):
+                continue
+            flags = (result["verification"], result["engineering_review"], result["applicability"])
+            if package.fixture_only:
+                if result["kind"] != "synthetic" or flags != ("fixture_only",) * 3:
+                    continue
+            elif result["kind"] not in ("inspection", "physical", "bench") or flags != (
+                "verified", "reviewed", "reviewed"
+            ):
+                continue
+            verdicts[part] = "failed" if row["status"] == "outside_limits" else "met"
+    states = set(verdicts.values())
+    status = "failed" if "failed" in states else "met" if states == {"met"} else "inconclusive"
+    return dict(
+        scope=scope,
+        occurrences=verdicts,
+        status=status,
+        may_advance=status == "met" and not blocking,
+        fixture_only=package.fixture_only,
+    )
+
+
 def review(root, plan, out, package=None):
     package = package or load_package(root, plan)
     parts = bindings(package, out)
@@ -370,9 +423,13 @@ def review(root, plan, out, package=None):
         "lifecycle": {k: row["status"] for k, row in records.items()},
         **{k: {i: r["effective_disposition"] for i, r in v["criteria"].items()} for k, v in views.items()},
     }
+    if package.process_gate is not None:
+        gate = process_gate(package, cases, out["geometry"], blocking)
+        summary["process_gate"] = gate
+        blocking |= not gate["may_advance"]
     return dict(
         schema_version="cadclaw.review_result.v1",
-        declared=package.model_dump(),
+        declared=package.model_dump(exclude={"process_gate"} if package.process_gate is None else set()),
         bindings=parts,
         cases=cases,
         lifecycle=records,
