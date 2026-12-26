@@ -7,6 +7,15 @@ changes bump MINOR and are called out explicitly under **Changed**.
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-26
+
+### Added
+
+- Check a manufacturing process requirement for each named occurrence with
+  the optional `process_gate` mapping in a QA review. Geometry can pass while
+  inspection evidence shows a process failure or leaves the result inconclusive.
+  Both outcomes block advancement. Existing reviews can omit the mapping.
+
 ## [0.12.0] — 2026-12-26
 
 ### Added

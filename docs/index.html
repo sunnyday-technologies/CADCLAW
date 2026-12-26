@@ -107,11 +107,11 @@
     <div class="update-grid">
       <div class="update-copy">
         <p class="eyebrow">December 2026 update</p>
-        <h2 id="recent-update-title">What changed in this assembly?</h2>
-        <p class="lede">CADCLAW v0.12.0 checks a design revision against a pinned baseline. Run <code>cadclaw qa</code> to see which parts moved, which requirements failed and where evidence is missing.</p>
-        <p>Try the sample grasp with <code>cadclaw qa --cycle</code>. It checks the recorded poses. A physical grip test is still needed to measure slip under load.</p>
+        <h2 id="recent-update-title">Does the part meet its inspection limit?</h2>
+        <p class="lede">CADCLAW v0.13.0 can check a manufacturing requirement for each part in an assembly. A rail can be in the right place and still fail inspection.</p>
+        <p>Run <code>cadclaw qa</code> with an optional <code>process_gate</code> mapping to distinguish a failed measurement from missing evidence.</p>
         <div class="cta-row">
-          <a class="cta" href="https://github.com/sunnyday-technologies/CADCLAW/blob/v0.12.0/examples/relative_placement/QA.md">Run the example →</a>
+          <a class="cta" href="https://github.com/sunnyday-technologies/CADCLAW/blob/v0.13.0/examples/relative_placement/QA.md">Run the example →</a>
         </div>
       </div>
       <figure class="update-figure">
@@ -151,7 +151,7 @@ bom_audit:
       expected_qty: 1</pre>
     <h3><code>bom/public_bom.json</code></h3>
 <pre class="code">{"items": [{"id": "rail_x", "name": "Rail", "qty": 1, "mfg_type": "buy"}]}</pre>
-    <p class="muted">Check the report to see which gates actually ran. Semantic PMI (<code>pmi_present</code>) and AP242 round-trip checks are in the <a href="https://github.com/sunnyday-technologies/CADCLAW/releases/tag/v0.12.0">v0.12.0 GitHub release</a>, not in the PyPI version above. For backward compatibility, <code>claim_audit.scan_paths</code> defaults to <code>README.md</code>, so override that list explicitly when the public claims live elsewhere. Scaffold the <code>labels</code> block from an existing STEP file with <code>examples/init_rules.py</code>. Full how-it-works write-up: <a href="/ci-for-cad/">CI for mechanical design →</a></p>
+    <p class="muted">Check the report to see which gates actually ran. Semantic PMI (<code>pmi_present</code>) and AP242 round-trip checks are in the <a href="https://github.com/sunnyday-technologies/CADCLAW/releases/tag/v0.13.0">v0.13.0 GitHub release</a>, not in the PyPI version above. For backward compatibility, <code>claim_audit.scan_paths</code> defaults to <code>README.md</code>, so override that list explicitly when the public claims live elsewhere. Scaffold the <code>labels</code> block from an existing STEP file with <code>examples/init_rules.py</code>. Full how-it-works write-up: <a href="/ci-for-cad/">CI for mechanical design →</a></p>
   </section>
 
   <section id="checks" class="section dark">
@@ -172,7 +172,7 @@ bom_audit:
     </div>
 
     <div class="callout">
-      <strong>Honesty toolchain:</strong> <code>cadclaw doctor</code> checks the environment, <code>cadclaw publish-audit</code> checks publication boundaries, and <code>cadclaw claim-audit</code> flags selected overclaim patterns. GitHub v0.12.0 provides 24 local MCP tools, including <code>run_harness</code>. PyPI 0.10.0 provides 23 local MCP tools. It is not a security sandbox: it reads the paths it is given, six assembly tools write outputs, and it runs with your account's permissions. Use a least-privilege working copy and review what the tools read and write.
+      <strong>Honesty toolchain:</strong> <code>cadclaw doctor</code> checks the environment, <code>cadclaw publish-audit</code> checks publication boundaries, and <code>cadclaw claim-audit</code> flags selected overclaim patterns. GitHub v0.13.0 provides 24 local MCP tools, including <code>run_harness</code>. PyPI 0.10.0 provides 23 local MCP tools. It is not a security sandbox: it reads the paths it is given, six assembly tools write outputs, and it runs with your account's permissions. Use a least-privilege working copy and review what the tools read and write.
     </div>
   </section>
 

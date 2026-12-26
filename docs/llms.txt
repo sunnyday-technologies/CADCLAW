@@ -31,7 +31,7 @@ agent-driven retrieval. The canonical site is https://cadclaw.io.
 - License: MIT
 - PyPI: https://pypi.org/project/cadclaw/
 - DOI: 10.5281/zenodo.19647390
-- GitHub source release: https://github.com/sunnyday-technologies/CADCLAW/releases/tag/v0.12.0
+- GitHub source release: https://github.com/sunnyday-technologies/CADCLAW/releases/tag/v0.13.0
 - Published PyPI package: https://pypi.org/project/cadclaw/0.10.0/
 - Site: https://cadclaw.io
 - Status: open source, actively maintained
@@ -172,7 +172,7 @@ using the local process account's filesystem permissions. Run it in a
 least-privilege working copy, inspect tool arguments, and require human review
 for write-producing operations.
 
-GitHub v0.12.0 provides 24 local MCP tools, including run_harness. PyPI 0.10.0 provides 23 local MCP tools.
+GitHub v0.13.0 provides 24 local MCP tools, including run_harness. PyPI 0.10.0 provides 23 local MCP tools.
 The following list describes the GitHub release.
 
 Assembly (6): assemble_validate_spec, assemble_build, assemble_check_round,

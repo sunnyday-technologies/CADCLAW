@@ -57,6 +57,40 @@ Example CI step after installing the checkout, using the pinned **fixture** plan
 
 Reproduce positive and negative controls with `python -m pytest -q tests/test_qa.py tests/test_qa_review.py`. Keep optional USD composition separate. The current prototype preserves project metadata but the QA profile does not qualify packaged USDZ dependencies or engineering material bindings.
 
+## Check manufacturing evidence separately
+
+A rail can sit in the right place and still miss an inspection limit. To opt
+in, map every occurrence in the manufacturing lifecycle record to its own
+system case in the review package. For example, if the scope is just
+`rail_x` and you have declared a case named `inspect_rail_x`, add this field.
+
+```json
+{"process_gate": {"rail_x": "inspect_rail_x"}}
+```
+
+The mapping alone cannot supply a measurement. Declare the case, its output
+interval and units, then bind the receipt to the case handoff. Update the
+review digest in the QA plan and review the changed plan before running it.
+The unmodified example leaves manufacturing pending.
+
+Read `summary.process_gate` in the generated review report. For a synthetic
+absolute deviation interval of 0 to 0.10 mm with all other checks satisfied,
+the expected results are as follows.
+
+| Evidence | Geometry | Process | QA exit |
+| --- | --- | --- | --- |
+| 0.05 mm or 0.10 mm | pass | met | 0 |
+| 0.15 mm | pass | failed | 2 |
+| No receipt | pass | inconclusive | 2 |
+
+A process failure and missing evidence both block advancement. Inspect
+`occurrences` for each verdict. Other blockers still apply when the process
+condition is met. Synthetic evidence exercises only the fixture. It cannot
+approve a production process or change a readiness level.
+
+To run the controls from the repository with pytest installed, use
+`python -m pytest -q tests/test_qa_review.py -k process_gate`.
+
 ## Replaying a stationary-object grasp
 
 Run the seven-sample [synthetic example](cycle.json) from the repository root. It tracks two opposing pads and a link that must stay clear. The pads close by 200 ms, hold through 400 ms and open by 600 ms. The object stays fixed. This example checks a supplied trace and cannot tell us how much force a hand needs to hold a real object.
