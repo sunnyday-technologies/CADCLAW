@@ -157,3 +157,144 @@ def test_pending_structural_handoff(fixture):
     assert case["status"] == "pending"
     assert case["handoff"]["occurrences"]["rail_x"]["source"]["sha256"]
     assert case["handoff"]["case"]["fea"]["constraints"]
+
+
+def add_inspection(fixture, part="rail_x", value=0.05):
+    """Bind a synthetic inspection to one occurrence and its unchanged handoff."""
+    root, _, package, _ = fixture
+    key = "inspect_" + part
+    package["cases"][key] = dict(
+        package["cases"]["loss"],
+        discipline="system",
+        occurrences=[part],
+        requirement="Maximum absolute process deviation",
+        analysis_type="synthetic inspection",
+        limits="0.10 mm",
+        outputs={"deviation": {"unit": "mm", "minimum": 0.0, "maximum": 0.10}},
+    )
+    handoff = assess(fixture)["cases"][key]["handoff_sha256"]
+    if value is not None:
+        receipt = parse((root / "loss.fixture.json").read_bytes())
+        receipt.update(
+            case_id=key,
+            handoff_sha256=handoff,
+            outputs={"deviation": {"value": value, "unit": "mm", "provenance": "synthetic"}},
+        )
+        target = package["receipts"][key] = {"path": key + ".json"}
+        pin(root, target, receipt)
+    return key
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [(0.05, "met"), (0.10, "met"), (0.15, "failed"), (None, "inconclusive")]
+)
+def test_process_gate(fixture, value, expected):
+    _, _, package, _ = fixture
+    key = add_inspection(fixture, value=value)
+    package["lifecycle"]["manufacturing"]["evidence"] = key
+    before = assess(fixture)
+    assert "process_gate" not in before["declared"] and "process_gate" not in before["summary"]
+    assert before["blocking"] is (expected == "failed")
+    package["process_gate"] = {"rail_x": key}
+    after = assess(fixture)
+    gate = after["summary"]["process_gate"]
+    assert gate["status"] == expected and gate["may_advance"] is (expected == "met")
+    assert gate["fixture_only"] and gate["scope"] == ["rail_x"]
+    assert after["blocking"] is (expected != "met")
+    for field in ("cases", "bindings", "lifecycle", "trl", "mrl"):
+        assert before[field] == after[field]
+    assert after["summary"]["physical_validation"] == "not_assessed"
+
+
+@pytest.mark.parametrize(
+    "fault", ["missing", "extra", "wrong", "stale", "physical", "geometry", "unreviewed", "partial"]
+)
+def test_process_gate_holds(fixture, fault):
+    root, _, package, out = fixture
+    key = add_inspection(fixture, value=0.15 if fault in ("unreviewed", "partial") else 0.05)
+    mapping = package["process_gate"] = {"rail_x": key}
+    target = package["receipts"][key]
+    if fault == "missing":
+        mapping.clear()
+    elif fault == "extra":
+        mapping["plate"] = key
+    elif fault == "wrong":
+        mapping["rail_x"] = "loss"
+    elif fault == "stale":
+        target["sha256"] = "a" * 64
+    elif fault == "physical":
+        package["lifecycle"]["manufacturing"]["requires"] = "physical"
+    elif fault == "geometry":
+        out["geometry"] = "fail"
+    else:
+        receipt = parse((root / target["path"]).read_bytes())
+        if fault == "unreviewed":
+            receipt["applicability"] = "pending"
+        else:
+            receipt["outputs"] = {}
+        pin(root, target, receipt)
+    report = assess(fixture)
+    gate = report["summary"]["process_gate"]
+    assert report["blocking"] and not gate["may_advance"] and gate["status"] == "inconclusive"
+
+
+@pytest.mark.parametrize(("value", "status"), [(0.05, "met"), (0.15, "failed"), (None, "inconclusive")])
+def test_process_gate_every_occurrence(fixture, value, status):
+    _, _, package, _ = fixture
+    first = add_inspection(fixture)
+    other = add_inspection(fixture, "plate", value)
+    package["lifecycle"]["manufacturing"]["occurrences"].append("plate")
+    package["process_gate"] = {"rail_x": first, "plate": other}
+    report = assess(fixture)
+    gate = report["summary"]["process_gate"]
+    assert gate["status"] == status and gate["may_advance"] is (status == "met")
+    assert gate["scope"] == ["plate", "rail_x"]
+    package["process_gate"]["plate"] = first
+    assert assess(fixture)["blocking"]
+
+
+def test_process_gate_respects_other_blockers(fixture):
+    _, _, package, _ = fixture
+    package["process_gate"] = {"rail_x": add_inspection(fixture)}
+    package["cases"]["flow"]["required"] = True
+    report = assess(fixture)
+    gate = report["summary"]["process_gate"]
+    assert gate["status"] == "met" and report["blocking"] and not gate["may_advance"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "reviewed", "value", "expected"),
+    [
+        ("inspection", True, 0.05, "met"),
+        ("inspection", True, 0.15, "failed"),
+        ("inspection", False, 0.15, "inconclusive"),
+        ("inspection", False, 0.05, "inconclusive"),
+        ("analysis", True, 0.05, "inconclusive"),
+    ],
+)
+def test_process_gate_review_contract(fixture, kind, reviewed, value, expected):
+    """Mock receipt fields to test binding logic only. No inspection was performed."""
+    root, _, package, _ = fixture
+    key = add_inspection(fixture, value=None)
+    package["fixture_only"] = False
+    package["cases"] = {name: package["cases"][name] for name in (key, "operation")}
+    package["receipts"] = {}
+    package["cases"][key]["required_kind"] = kind
+    package["process_gate"] = {"rail_x": key}
+    handoff = assess(fixture)["cases"][key]["handoff_sha256"]
+    receipt = parse((root / "loss.fixture.json").read_bytes())
+    receipt.update(
+        case_id=key,
+        handoff_sha256=handoff,
+        kind=kind,
+        verification="verified",
+        applicability="reviewed" if reviewed else "pending",
+        engineering_review="reviewed",
+        outputs={"deviation": {"value": value, "unit": "mm", "provenance": "mock only"}},
+    )
+    target = package["receipts"][key] = {"path": "mock.json"}
+    pin(root, target, receipt)
+    report = assess(fixture)
+    gate = report["summary"]["process_gate"]
+    assert gate["status"] == expected and gate["may_advance"] is (expected == "met")
+    assert report["summary"]["physical_validation"] == "not_assessed"
